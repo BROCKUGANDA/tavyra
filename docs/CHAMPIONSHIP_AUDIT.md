@@ -166,3 +166,36 @@ What remains is not engineering: field-study numbers (protocol and templates
 ready), the canonical deployment URL, and the bracketed team/contact/entity
 fields in the submission pack.
 
+---
+
+## Addendum 3 — submission release v1.1.0 (10 December 2026)
+
+**Repository:** https://github.com/BROCKUGANDA/tavyra (public), tag `v1.1.0`.
+The previous local git history contained tracked secrets (`.env`,
+`db/custom.db` were committed before the Dec 5 untracking), so v1.1.0 is a
+clean-tree commit containing neither — **rotate SESSION_SECRET,
+RESEND_API_KEY and DEMO_OPERATOR_SECRET**; old-history values are
+compromised by definition. Build artifacts (Rust `target/`, tripod scratch
+dirs) are excluded; `.gitignore` now covers `blockchain/**/target/`.
+
+**Deployment:** v1.1.0 source synced to the VPS (`/mnt/data/tavyra-deploy`),
+production DB backed up first (`custom.db.pre-redeploy-20261210011310`),
+Docker image rebuilt on the server and container recreated. The rebuilt
+image runs as the unprivileged `bun` user with a Docker `HEALTHCHECK`
+against `/api/health` (both new in v1.1.0; rollback image id and previous
+Dockerfile preserved in `/mnt/data/tavyra-backups/`). Verified through the
+public edge: `/api/health` 200 `status: ok` version 1.1.0, `/` 200,
+`/sitemap.xml` 200, unauthenticated `/api/cases` → 401.
+
+**Included:** the 10 Dec audit/hardening pass (`docs/AUDIT_2026-12-10.md`:
+dependency advisories 17 → 2, `@solana/web3.js` v3, CSPRNG batch IDs,
+non-root image, CORP headers) and submission-pack refresh (test counts
+178, pitch deck regenerated). Gates: `tsc` ✅ · `eslint` ✅ · 178/178
+vitest ✅ · production build ✅ (local and in-Docker).
+
+**Still open (not engineering):** registration + exact deadline/timezone on
+the participant platform; team roster / lead / contact fields (bracketed in
+`submission/SUMMARY_REPORT.md`); Dubai trade-licence entity plan; field-study
+results to replace `[proposed]` impact claims; production-mode demo-account
+rehearsal; secret rotation (above).
+

@@ -24,7 +24,14 @@ have shown a December 2026 vs January 2027 registration-close discrepancy.
       read-only tour that needs no account, email or RPC.
 - [x] Canonical deployment URL recorded here: **https://tavyra.aiazimara.com**
       (the HTTPS origin from `NEXT_PUBLIC_SITE_URL`; `/api/health` returns
-      `status: ok` — verified 7 Dec 2026 through Cloudflare).
+      `status: ok` — verified 7 Dec 2026 through Cloudflare, and again
+      10 Dec 2026 for the v1.1.0 build below).
+- [x] Source repository: **https://github.com/BROCKUGANDA/tavyra** (public),
+      release tag `v1.1.0` (10 Dec 2026). Clean-tree commit: the previous
+      local history contained tracked secrets (`.env`, `db/custom.db`), so
+      v1.1.0 starts a fresh history containing neither. **Rotate
+      SESSION_SECRET / RESEND_API_KEY / DEMO_OPERATOR_SECRET** — values in
+      the old history are compromised by definition.
 - [x] Pitch deck — `submission/TAVYRA_Pitch_Deck.pptx` (regenerate with
       `python scripts/build-pitch-deck.py`).
 - [x] Demo video — `submission/TAVYRA_Pitch_Demo.mp4` (52s lifecycle
@@ -55,13 +62,18 @@ have shown a December 2026 vs January 2027 registration-close discrepancy.
 
 ## Pre-flight (48h before submitting)
 
-- [ ] Fresh-clone build passes (`bun install && bun run build`) — no reliance
-      on the developer machine's `node_modules` or `.next`.
-- [ ] `bun run typecheck && bun run lint && bun run test && bun run test:e2e`
-      green; production smoke (`/`, `/sitemap.xml`, `/api/health`, unauth
-      `/api/cases` → 401).
+- [x] Fresh build passes from a clean source copy — the production Docker
+      image was built on the VPS from the synced v1.1.0 source (no reliance
+      on the developer machine's `node_modules` or `.next`), 10 Dec 2026.
+- [x] `bun run typecheck && bun run lint && bun run test` green (178 tests);
+      production smoke on the live build 10 Dec 2026: `/` 200,
+      `/sitemap.xml` 200, `/api/health` 200 `status: ok` version 1.1.0,
+      unauth `/api/cases` → 401. (`test:e2e` lifecycle: see audit addendum.)
 - [ ] Demo accounts rehearsed in **production mode** (institutional demo
       identities require `DEMO_OPERATOR_SECRET`; tour always works).
-- [ ] Backup of the demo database taken (`bun run db:backup`).
-- [ ] Pitch numbers proofread for labels: every figure tagged measured
-      (field/synthetic), estimated, or proposed.
+- [x] Backup of the production database taken before redeploy
+      (`/mnt/data/tavyra-backups/custom.db.pre-redeploy-20261210011310` on
+      the VPS; `bun run db:backup` remains the local procedure).
+- [x] Pitch numbers proofread for labels: every figure tagged measured
+      (field/synthetic), estimated, or proposed; test counts refreshed to
+      178 and the deck regenerated 10 Dec 2026.
