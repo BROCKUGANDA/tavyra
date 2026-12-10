@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#07151C"/>
+  <path d="M0 470C260 320 430 560 700 390S1030 250 1200 420V630H0Z" fill="#0D2831"/>
+  <circle cx="1010" cy="170" r="150" fill="none" stroke="#27D5BF" stroke-opacity=".18" stroke-width="34"/>
+  <circle cx="1010" cy="170" r="92" fill="none" stroke="#27D5BF" stroke-opacity=".34" stroke-width="22"/>
+  <circle cx="1010" cy="170" r="34" fill="#27D5BF"/>
+  <circle cx="1010" cy="170" r="12" fill="#07151C"/>
+  <text x="82" y="120" fill="#7E969E" font-family="Arial, sans-serif" font-size="22" letter-spacing="6">CIVIC INTELLIGENCE INFRASTRUCTURE</text>
+  <text x="78" y="270" fill="#E8F0F1" font-family="Arial, sans-serif" font-size="112" font-weight="700" letter-spacing="8">TAVYRA</text>
+  <text x="82" y="350" fill="#4FE0CC" font-family="Arial, sans-serif" font-size="42" font-weight="600">Private intake. Accountable action.</text>
+  <text x="82" y="420" fill="#A9BEC5" font-family="Arial, sans-serif" font-size="28">Deterministic triage · human approval · verifiable event chain</text>
+  <text x="82" y="560" fill="#7E969E" font-family="Arial, sans-serif" font-size="20" letter-spacing="3">AI AZIMARA · FUNCTIONAL PROTOTYPE</text>
+</svg>

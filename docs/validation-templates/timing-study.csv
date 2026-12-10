@@ -1,0 +1,1 @@
+date,case_id,arm_manual_or_tavyra,operator_id,order_first_or_second,start_time,end_time,minutes,priority_assigned,label_priority,priority_correct,planted_duplicate,duplicate_flagged,planted_pii_count,pii_leaked_count,operator_corrections,notes

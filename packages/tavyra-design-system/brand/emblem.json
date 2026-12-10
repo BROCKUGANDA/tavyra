@@ -1,0 +1,46 @@
+{
+  "grid": 128,
+  "center": [
+    64,
+    64
+  ],
+  "paths": {
+    "outer": [
+      "M 50.40 105.85 A 44 44 0 1 1 77.60 105.85"
+    ],
+    "middle": [
+      "M 69.56 32.49 A 32 32 0 0 1 69.56 95.51",
+      "M 58.44 95.51 A 32 32 0 0 1 58.44 32.49"
+    ],
+    "inner": [
+      "M 70.84 45.21 A 20 20 0 0 1 70.84 82.79",
+      "M 57.16 82.79 A 20 20 0 0 1 57.16 45.21"
+    ],
+    "stem": "M 64 28 L 64 44.5",
+    "core": "M 64 54.5 a 9.5 9.5 0 1 0 0.001 0 Z M 64 60.5 a 3.5 3.5 0 1 1 -0.001 0 Z"
+  },
+  "strokeWidths": {
+    "outer": 8,
+    "middle": 7,
+    "inner": 9,
+    "stem": 8
+  },
+  "signalNode": {
+    "x": 58.67,
+    "y": 114.72,
+    "r": 5.5
+  },
+  "meaning": {
+    "core": "community",
+    "outerPath": "connected organizations",
+    "gates": [
+      "understand",
+      "verify",
+      "act"
+    ],
+    "stem": "signal threading into the core; forms the TAVYRA T with the outer path",
+    "openGate": "continued access and resolution",
+    "signalNode": "a signal in motion"
+  },
+  "licence": "TAVYRA original artwork — authored geometry. See ASSET_MANIFEST.md."
+}

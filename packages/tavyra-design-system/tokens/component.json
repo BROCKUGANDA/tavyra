@@ -1,0 +1,108 @@
+{
+  "$description": "TAVYRA Tier-3 component tokens. Specific design decisions bound to semantic roles. Values may be literal or '{semantic.role}' references resolved by the build engine.",
+  "button": {
+    "heightSm": "{sizing.controlHeight.sm}",
+    "heightMd": "{sizing.controlHeight.md}",
+    "heightLg": "{sizing.controlHeight.lg}",
+    "paddingXSm": "{space.3}",
+    "paddingXMd": "{space.4}",
+    "paddingXLg": "{space.5}",
+    "gap": "{space.2}",
+    "radiusSm": "{radius.sm}",
+    "radiusMd": "{radius.md}",
+    "radiusPill": "{radius.pill}",
+    "fontWeight": "{typography.weight.semibold}",
+    "fontSize": "{typography.size.bodyS}",
+    "iconSize": "{sizing.icon.16}"
+  },
+  "input": {
+    "heightSm": "{sizing.controlHeight.sm}",
+    "heightMd": "{sizing.controlHeight.md}",
+    "heightLg": "{sizing.controlHeight.lg}",
+    "paddingX": "{space.3}",
+    "radius": "{radius.md}",
+    "fontSize": "{typography.size.bodyM}",
+    "labelGap": "{space.2}",
+    "helperGap": "{space.1}"
+  },
+  "card": {
+    "padding": "{space.5}",
+    "paddingTight": "{space.4}",
+    "paddingLoose": "{space.6}",
+    "radius": "{radius.lg}",
+    "gap": "{space.4}",
+    "borderWidth": "{border.width.hairline}"
+  },
+  "panel": {
+    "headerHeight": "{space.12}",
+    "padding": "{space.6}",
+    "radius": "{radius.xl}",
+    "sectionGap": "{space.6}"
+  },
+  "table": {
+    "rowHeightComfortable": "{space.12}",
+    "rowHeightCompact": "{space.10}",
+    "rowHeightDense": "{space.8}",
+    "headerHeight": "{space.10}",
+    "cellPaddingX": "{space.3}",
+    "cellFontSize": "{typography.size.bodyS}",
+    "numericFontFamily": "{typography.family.mono}",
+    "headerFontSize": "{typography.size.label}"
+  },
+  "badge": {
+    "height": "{sizing.controlHeight.xs}",
+    "paddingX": "{space.2}",
+    "radius": "{radius.pill}",
+    "fontSize": "{typography.size.label}",
+    "fontWeight": "{typography.weight.medium}",
+    "dotSize": "6px"
+  },
+  "nav": {
+    "itemHeight": "{space.10}",
+    "itemGap": "{space.1}",
+    "sectionGap": "{space.5}",
+    "indent": "{space.3}",
+    "iconSize": "{sizing.icon.18}",
+    "activeIndicatorWidth": "3px"
+  },
+  "topbar": {
+    "height": "{sizing.layout.topbarHeight}",
+    "paddingX": "{space.5}"
+  },
+  "dialog": {
+    "radius": "{radius.xl}",
+    "padding": "{space.6}",
+    "gap": "{space.4}",
+    "maxWidth": "560px"
+  },
+  "toast": {
+    "radius": "{radius.lg}",
+    "padding": "{space.4}",
+    "minWidth": "320px",
+    "maxWidth": "420px"
+  },
+  "tooltip": {
+    "radius": "{radius.sm}",
+    "padding": "{space.1} {space.2}",
+    "fontSize": "{typography.size.bodyS}",
+    "delay": "{motion.duration.instant}"
+  },
+  "metric": {
+    "valueSize": "{typography.size.h3}",
+    "valueFamily": "{typography.family.sans}",
+    "labelSize": "{typography.size.label}",
+    "deltaSize": "{typography.size.bodyS}",
+    "padding": "{space.5}"
+  },
+  "timeline": {
+    "railWidth": "2px",
+    "nodeSize": "10px",
+    "itemGap": "{space.4}",
+    "metaSize": "{typography.size.monoS}"
+  },
+  "relay3d": {
+    "atmosphereOpacity": 0.16,
+    "nodeGlow": 0.5,
+    "arcFlowSpeed": 0.35
+  }
+}

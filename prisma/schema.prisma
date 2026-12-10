@@ -1,0 +1,455 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// TAVYRA case registry — the real backing store behind signal intake.
+// Every submitted signal becomes a persistent Case owned by the Member who
+// filed it, with an append-only CaseEvent trail recording the relay pipeline
+// (SERA → ORIN → VERA). Demo identities never write here: institutional demo
+// accounts are clearly-labelled synthetic directory entries, so only
+// self-serve Contributor members own records in this store.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Member {
+  id              String       @id // server-issued account id (acc-mbr-…)
+  name            String
+  email           String       @unique
+  emailVerifiedAt DateTime?
+  deviceTokenHash String?      @unique
+  org             String?
+  glyph           String       @default("community-node")
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  cases           Case[]
+  emailTokens     EmailToken[]
+}
+
+model Case {
+  id               String         @id @default(cuid())
+  ref              String         @unique // TAV-2026-#### permanent reference — corrections arrive as new evidence, never rewrites
+  ownerId          String
+  owner            Member         @relation(fields: [ownerId], references: [id])
+  title            String
+  category         String
+  location         String
+  channel          String
+  description      String?
+  privacyProtected Boolean        @default(true)
+  submissionKey    String?
+  checksum         String?
+  riskScore        Int            @default(0)
+  duplicateOfRef   String?
+  // Intake pipeline stage: queued → evidence-review → proposed → approved → executed → resolved
+  stage            String         @default("queued")
+  status           String         @default("Triaging")
+  priority         String         @default("routine")
+  proposal         String?
+  approvalStatus   String?
+  approvedBy       String?
+  approvedAt       DateTime?
+  executedAt       DateTime?
+  resolution       String?
+  eventCount       Int            @default(0)
+  latestEventHash  String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  events           CaseEvent[]
+  receipt          ActionReceipt?
+
+  @@unique([ownerId, submissionKey])
+  @@index([ownerId, createdAt])
+  @@index([stage, createdAt])
+}
+
+model CaseEvent {
+  id           String   @id @default(cuid())
+  sequence     Int?     @unique
+  caseId       String
+  case         Case     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  actor        String // SERA · ORIN · VERA · JURIS · STEWARD · operator
+  action       String
+  detail       String?
+  tool         String?
+  previousHash String?
+  hash         String?
+  createdAt    DateTime @default(now())
+
+  @@index([caseId, sequence])
+}
+
+model ActionReceipt {
+  id          String   @id @default(cuid())
+  caseId      String   @unique
+  case        Case     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  adapter     String
+  externalRef String   @unique
+  status      String
+  detail      String
+  createdAt   DateTime @default(now())
+}
+
+model Counter {
+  id    String @id
+  value Int
+}
+
+model EmailToken {
+  id         String    @id @default(cuid())
+  memberId   String
+  member     Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  purpose    String
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+  consumedAt DateTime?
+
+  @@index([memberId, purpose])
+}
+// ─── TAVYRA Integration Fabric ─────────────────────────────────────────────
+// Connectors, canonical cross-references, event outbox/inbox, webhook
+// deliveries, sync cursors, command receipts, MCP/A2A registries and audit.
+// Credentials are AES-256-GCM blobs — never serialized to any client.
+
+model IntegrationConnector {
+  id                 String    @id @default(cuid())
+  connectorId        String // e.g. "gis.nominatim" — stable provider key
+  name               String
+  vendor             String
+  version            String    @default("1.0.0")
+  category           String
+  synthetic          Boolean   @default(false) // clearly-labelled demo provider, never a real organization
+  status             String    @default("DRAFT")
+  tenantId           String    @default("tavyra-default")
+  configJson         String    @default("{}") // non-secret configuration only
+  capabilitiesJson   String    @default("[]")
+  scopesJson         String    @default("[]")
+  lastHealth         String?
+  lastHealthAt       DateTime?
+  consecutiveFailures Int      @default(0)
+  suspended          Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  credential         ConnectorCredential?
+  receipts           CommandReceipt[]
+
+  @@unique([tenantId, connectorId])
+  @@index([tenantId, status])
+}
+
+model ConnectorCredential {
+  id          String    @id @default(cuid())
+  connectorId String    @unique
+  connector   IntegrationConnector @relation(fields: [connectorId], references: [id], onDelete: Cascade)
+  label       String
+  authType    String
+  encrypted   Bytes // AES-256-GCM: iv (12B) || ciphertext || tag (16B)
+  keyVersion  Int       @default(1)
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model IntegrationEvent {
+  id            String    @id @default(cuid())
+  eventId       String    @unique // idempotency key — duplicate publishes collapse here
+  eventType     String
+  schemaVersion String    @default("1.0.0")
+  source        String
+  tenantId      String    @default("tavyra-default")
+  subject       String
+  correlationId String?
+  causationId   String?
+  actorType     String
+  actorId       String
+  classification String   @default("organization_private")
+  dataJson      String    @default("{}")
+  status        String    @default("published") // published → consumed | failed (DLQ)
+  attempts      Int       @default(0)
+  lastError     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([tenantId, eventType, createdAt])
+  @@index([status, createdAt])
+}
+
+model WebhookEndpoint {
+  id         String   @id @default(cuid())
+  provider   String
+  tenantId   String   @default("tavyra-default")
+  secretHash String // sha256 hex of the signing secret — the secret itself is never stored
+  active     Boolean  @default(true)
+  failures   Int      @default(0) // auto-suspend after threshold
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([tenantId, provider])
+}
+
+model WebhookDelivery {
+  id             String    @id @default(cuid())
+  direction      String // inbound | outbound
+  target         String // endpoint id (inbound) or URL host (outbound)
+  tenantId       String    @default("tavyra-default")
+  eventId        String? // inbound dedupe key
+  status         String    @default("received") // received|verified|rejected|sent|delivered|failed|suspended
+  attempts       Int       @default(0)
+  statusCode     Int?
+  error          String?
+  nextRetryAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([tenantId, direction, createdAt])
+  @@index([status, nextRetryAt])
+}
+
+model SyncCursor {
+  id          String   @id @default(cuid())
+  connectorId String
+  tenantId    String   @default("tavyra-default")
+  stream      String
+  cursor      String
+  updatedAt   DateTime @updatedAt
+
+  @@unique([tenantId, connectorId, stream])
+}
+
+model ExternalIdMap {
+  id             String   @id @default(cuid())
+  tenantId       String   @default("tavyra-default")
+  provider       String
+  externalType   String
+  externalId     String
+  tavyraType     String
+  tavyraId       String
+  mappingVersion String   @default("1.0.0")
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, provider, externalType, externalId])
+  @@index([tenantId, tavyraType, tavyraId])
+}
+
+model MappingProfile {
+  id          String   @id @default(cuid())
+  connectorId String
+  tenantId    String   @default("tavyra-default")
+  name        String
+  version     String   @default("1.0.0")
+  rulesJson   String   @default("[]")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([tenantId, connectorId])
+}
+
+model CommandReceipt {
+  id            String    @id @default(cuid())
+  connectorId   String
+  connector     IntegrationConnector @relation(fields: [connectorId], references: [id])
+  tenantId      String    @default("tavyra-default")
+  command       String
+  idempotencyKey String   @unique
+  externalRef   String?
+  status        String    @default("submitted") // submitted|accepted|executed|confirmed|reconciled|failed
+  detail        String    @default("")
+  actorId       String    @default("")
+  approvedBy    String?
+  approvedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([tenantId, status, createdAt])
+}
+
+model McpServer {
+  id        String   @id @default(cuid())
+  name      String
+  endpoint  String
+  authType  String   @default("none")
+  tenantId  String   @default("tavyra-default")
+  riskClass String   @default("standard") // standard | elevated | restricted
+  status    String   @default("DRAFT")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  grants    McpToolGrant[]
+
+  @@unique([tenantId, endpoint])
+}
+
+model McpToolGrant {
+  id       String    @id @default(cuid())
+  serverId String
+  server   McpServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  agent    String // SERA | ORIN | VERA | JURIS | ATLAS | STEWARD | VECTRA
+  tool     String
+  scopes   String    @default("[]")
+  createdAt DateTime @default(now())
+
+  @@unique([serverId, agent, tool])
+}
+
+model A2AAgent {
+  id        String   @id @default(cuid())
+  name      String
+  cardUrl   String
+  tenantId  String   @default("tavyra-default")
+  status    String   @default("DRAFT")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, cardUrl])
+}
+
+model IntegrationAudit {
+  id        String   @id @default(cuid())
+  tenantId  String   @default("tavyra-default")
+  actor     String
+  action    String
+  target    String   @default("")
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
+// ─── TAVYRA Proof Relay — on-chain anchoring (development mode) ────────────
+// Publishing is disabled by default (CHAIN_ANCHOR_ENABLED=false). Tables
+// track batches, anchors, wallets and costs; no private keys ever stored.
+
+model ChainNetwork {
+  id            String   @id @default(cuid())
+  key           String   @unique // ethereum-mainnet | solana-mainnet
+  chainId       String   @default("")
+  cluster       String   @default("")
+  mode          String   @default("development") // development | testnet | mainnet
+  publishingEnabled Boolean @default(false)
+  rpcLabel      String   @default("unconfigured")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model ChainContract {
+  id            String    @id @default(cuid())
+  networkKey    String
+  kind          String    @default("registry") // registry | program
+  address       String    @default("") // contract address / program id — empty until deployed
+  adminRef      String    @default("") // Safe / Squads reference — never a key
+  publisherRef  String    @default("") // signer reference — never a key
+  deployedAt    DateTime?
+  deployTxRef   String    @default("")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([networkKey, kind])
+}
+
+model ProofBatch {
+  id            String    @id @default(cuid())
+  batchId       String    @unique // opaque id — no case references
+  merkleRoot    String
+  schemaVersion Int       @default(1)
+  leafCount     Int
+  milestone     Boolean   @default(false)
+  status        String    @default("QUEUED") // QUEUED|PREPARED|SIMULATED|SUBMITTED|INCLUDED|CONFIRMED|FINALIZED|FAILED|REVERTED|EXPIRED|NEEDS_RECONCILIATION
+  tenantId      String    @default("tavyra-default")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  leaves        ProofBatchLeaf[]
+  anchors       ChainAnchor[]
+}
+
+model ProofBatchLeaf {
+  id          String     @id @default(cuid())
+  batchId     String
+  batch       ProofBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  leafIndex   Int
+  leafHash    String
+  schemaVersion Int       @default(1)
+  // Salt reference: id of an encrypted vault entry — never the salt itself.
+  saltRef     String     @default("")
+
+  @@unique([batchId, leafIndex])
+}
+
+model ChainAnchor {
+  id            String     @id @default(cuid())
+  batchId       String
+  batch         ProofBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  networkKey    String
+  txRef         String     @default("") // tx hash / signature — empty until broadcast
+  status        String      @default("QUEUED")
+  slotOrBlock   String     @default("")
+  confirmations Int        @default(0)
+  finalized     Boolean    @default(false)
+  error         String      @default("")
+  attempts      Int        @default(0)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([networkKey, status])
+}
+
+model WalletAccount {
+  id            String    @id @default(cuid())
+  memberId      String
+  network       String // ethereum | solana
+  address       String
+  verifiedAt    DateTime?
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@unique([network, address])
+  @@index([memberId])
+}
+
+model ChainFeeRecord {
+  id         String   @id @default(cuid())
+  networkKey String
+  anchorId   String   @default("")
+  amountWei  String   @default("0")
+  note       String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([networkKey, createdAt])
+}
+
+model ChainHealthCheck {
+  id         String   @id @default(cuid())
+  networkKey String
+  ok         Boolean
+  latencyMs  Int      @default(0)
+  detail     String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([networkKey, createdAt])
+}
+
+model WalletChallenge {
+  id        String   @id @default(cuid())
+  memberId  String
+  network   String // ethereum | solana
+  address   String
+  nonce     String   @unique
+  message   String
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([memberId, network])
+}
+
+model ChainIndexerCursor {
+  id        String   @id @default(cuid())
+  networkKey String  @unique
+  cursor    String   @default("0") // last indexed block number / signature
+  updatedAt DateTime @updatedAt
+}

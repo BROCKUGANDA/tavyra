@@ -1,0 +1,11 @@
+[package]
+name = "tavyra-proof-relay"
+version = "1.0.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "tavyra_proof_relay"
+
+[dependencies]
+anchor-lang = "0.31.1"

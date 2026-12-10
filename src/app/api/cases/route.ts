@@ -1,0 +1,342 @@
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { can, findDemoAccount, type TavyraAccount } from "@/lib/account-catalog";
+import { runIntakeAgent } from "@/lib/agent-pipeline";
+import { isSameOrigin, readSession, requestIp } from "@/lib/server-auth";
+import { chainEvents } from "@/lib/case-events";
+import { consumeRateLimit } from "@/lib/server-rate-limit";
+import { BodyLimitError, readLimitedText } from "@/lib/server-request";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const REF_BASE = 413;
+const MAX_BODY_BYTES = 32_768;
+
+export interface CaseEventPayload {
+  sequence: number | null;
+  actor: string;
+  action: string;
+  detail?: string | null;
+  tool?: string | null;
+  previousHash?: string | null;
+  hash: string | null;
+  createdAt: string;
+}
+
+export interface CaseReceiptPayload {
+  id: string;
+  adapter: string;
+  externalRef: string;
+  status: string;
+  detail: string;
+  createdAt: string;
+}
+
+export interface CasePayload {
+  id: string;
+  ref: string;
+  ownerId: string;
+  title: string;
+  category: string;
+  location: string;
+  channel: string;
+  description?: string | null;
+  privacyProtected: boolean;
+  submissionKey?: string | null;
+  checksum?: string | null;
+  riskScore: number;
+  duplicateOfRef?: string | null;
+  stage: string;
+  status: string;
+  priority: string;
+  proposal: string | null;
+  approvalStatus: string | null;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  executedAt: string | null;
+  resolution: string | null;
+  receipt: CaseReceiptPayload | null;
+  createdAt: string;
+  updatedAt: string;
+  events: CaseEventPayload[];
+}
+
+type CaseRecord = {
+  id: string; ref: string; ownerId: string; title: string; category: string; location: string;
+  channel: string; description: string | null; privacyProtected: boolean; submissionKey: string | null;
+  checksum: string | null; riskScore: number; duplicateOfRef: string | null; stage: string;
+  status: string; priority: string; proposal: string | null; approvalStatus: string | null;
+  approvedBy: string | null; approvedAt: Date | null; executedAt: Date | null; resolution: string | null;
+  receipt: { id: string; adapter: string; externalRef: string; status: string; detail: string; createdAt: Date } | null;
+  createdAt: Date; updatedAt: Date;
+  events: Array<{ id: string; sequence: number | null; actor: string; action: string; detail: string | null; tool: string | null; previousHash: string | null; hash: string | null; createdAt: Date }>;
+};
+
+function serialize(caseRecord: CaseRecord): CasePayload {
+  return {
+    ...caseRecord,
+    description: caseRecord.description ?? null,
+    approvedAt: caseRecord.approvedAt?.toISOString() ?? null,
+    executedAt: caseRecord.executedAt?.toISOString() ?? null,
+    receipt: caseRecord.receipt ? { ...caseRecord.receipt, createdAt: caseRecord.receipt.createdAt.toISOString() } : null,
+    createdAt: caseRecord.createdAt.toISOString(),
+    updatedAt: caseRecord.updatedAt.toISOString(),
+    events: caseRecord.events.map((event) => ({
+      ...event,
+      detail: event.detail ?? null,
+      createdAt: event.createdAt.toISOString(),
+    })),
+  };
+}
+
+function respond(payload: unknown, status = 200, headers: Record<string, string> = {}) {
+  return NextResponse.json(payload, { status, headers: { "Cache-Control": "private, no-store", ...headers } });
+}
+
+const caseInputSchema = z.object({
+  title: z.string().trim().min(6).max(120),
+  category: z.string().trim().min(2).max(80),
+  location: z.string().trim().max(160).optional().default(""),
+  channel: z.string().trim().min(2).max(80),
+  description: z.string().trim().max(4000).optional().default(""),
+  privacyProtected: z.boolean().default(true),
+}).strict();
+
+async function accountForSession(accountId: string, role: TavyraAccount["role"]): Promise<TavyraAccount | null> {
+  const demo = findDemoAccount(accountId);
+  if (demo?.role === role) return demo;
+  const member = await db.member.findUnique({ where: { id: accountId } });
+  if (!member) return null;
+  return {
+    id: member.id,
+    name: member.name,
+    role: "member",
+    title: "Community contributor",
+    org: member.org || "Independent contributor",
+    email: member.email,
+    glyph: member.glyph,
+    focus: "Signal intake · case directory · Living Relay",
+    registered: true,
+    emailVerified: !!member.emailVerifiedAt,
+  };
+}
+
+async function readCaseBody(request: Request): Promise<unknown> {
+  if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json") {
+    throw new RequestError("Expected application/json.", 415);
+  }
+  const text = await readLimitedText(request, MAX_BODY_BYTES);
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new RequestError("Malformed request — expected a JSON submission.", 400);
+  }
+}
+
+class RequestError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export async function GET(request: Request) {
+  const session = readSession(request);
+  if (!session) return respond({ error: "Sign in to open the case registry." }, 401);
+  if (!can(session.role, "cases.view")) return respond({ error: "Your role does not include case access." }, 403);
+  if (!consumeRateLimit(`cases:read:${session.accountId}`, 120, 60 * 1000)) {
+    return respond({ error: "Too many registry requests — try again shortly." }, 429);
+  }
+
+  try {
+    const rows = await db.case.findMany({
+      where: { ownerId: session.accountId },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true },
+    });
+    return respond({ cases: rows.map(serialize) });
+  } catch (error) {
+    console.error("[api/cases] GET failed", { code: error instanceof Error ? error.name : "UnknownError" });
+    return respond({ error: "The case registry is unavailable — try again shortly." }, 500);
+  }
+}
+
+export async function POST(request: Request) {
+  if (!isSameOrigin(request)) return respond({ error: "Cross-origin submissions are not allowed." }, 403);
+  const session = readSession(request);
+  if (!session) return respond({ error: "Sign in to file a signal." }, 401);
+  if (!can(session.role, "intake.submit")) return respond({ error: "Your role does not include signal intake." }, 403);
+  if (
+    !consumeRateLimit(`cases:write:${session.accountId}`, 20, 10 * 60 * 1000) ||
+    !consumeRateLimit(`cases:write-ip:${requestIp(request)}`, 60, 10 * 60 * 1000)
+  ) {
+    return respond({ error: "Submission limit reached — wait 10 minutes and try again." }, 429, { "Retry-After": "600" });
+  }
+
+  const idempotencyKey = request.headers.get("idempotency-key")?.trim() ?? "";
+  if (!/^[A-Za-z0-9_-]{16,128}$/.test(idempotencyKey)) {
+    return respond({ error: "A valid idempotency key is required." }, 400);
+  }
+
+  let raw: unknown;
+  try {
+    raw = await readCaseBody(request);
+  } catch (error) {
+    if (error instanceof RequestError) return respond({ error: error.message }, error.status);
+    if (error instanceof BodyLimitError) return respond({ error: error.message }, 413);
+    return respond({ error: "The submission could not be read." }, 400);
+  }
+
+  const parsed = caseInputSchema.safeParse(raw);
+  if (!parsed.success) {
+    return respond({ error: parsed.error.issues[0]?.message ?? "Check the signal details and try again." }, 422);
+  }
+
+  try {
+    const owner = await accountForSession(session.accountId, session.role);
+    if (!owner) return respond({ error: "The signed-in account is no longer available." }, 401);
+    if (session.role === "member" && !owner.emailVerified) {
+      return respond({ error: "Verify your email before submitting a signal. Use the verification banner on your dashboard." }, 403);
+    }
+
+    const replay = await db.case.findFirst({
+      where: { ownerId: session.accountId, submissionKey: idempotencyKey },
+      include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true },
+    });
+    if (replay) return respond({ case: serialize(replay) });
+
+    const agent = runIntakeAgent({ ...parsed.data, privacyProtected: parsed.data.privacyProtected });
+    const recent = await db.case.findMany({
+      where: { ownerId: session.accountId, category: agent.category },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      select: { ref: true, title: true, checksum: true },
+    });
+    const duplicate = recent.find((candidate) =>
+      candidate.checksum === agent.checksum || candidate.title.trim().toLowerCase() === agent.title.trim().toLowerCase()
+    );
+
+    // Optional GIS tool (off by default): when TAVYRA_GEOCODE_ENABLED=true the
+    // agent resolves the report location via the host-allowlisted Nominatim
+    // connector and records the result as a chained tool event. Any failure
+    // (offline, upstream) degrades silently to the deterministic pipeline —
+    // intake never blocks on a third party.
+    let geocodeDetail: string | null = null;
+    if (process.env.TAVYRA_GEOCODE_ENABLED === "true" && agent.location && agent.location !== "Not specified") {
+      try {
+        const { NominatimGisConnector } = await import("@/lib/integrations/gis-nominatim");
+        const gis = new NominatimGisConnector();
+        const records = await gis.fetchResource("geocode", { q: agent.location, tenantId: "tavyra-default" });
+        const first = records[0] as unknown as
+          | { latitude: number; longitude: number; displayName: string; jurisdictionHint: string }
+          | undefined;
+        if (first && Number.isFinite(first.latitude) && Number.isFinite(first.longitude)) {
+          const jurisdiction = first.jurisdictionHint ? `; jurisdiction ${first.jurisdictionHint}` : "";
+          geocodeDetail = `“${agent.location}” → ${first.latitude.toFixed(4)}, ${first.longitude.toFixed(4)} (${first.displayName.slice(0, 160)})${jurisdiction}`.slice(0, 400);
+        }
+      } catch {
+        geocodeDetail = null;
+      }
+    }
+
+    const created = await db.$transaction(async (tx) => {
+      const caseId = randomUUID();
+      await tx.member.upsert({
+        where: { id: owner.id },
+        create: { id: owner.id, name: owner.name, email: owner.email, org: owner.org || null },
+        update: { name: owner.name, org: owner.org || null },
+      });
+
+      const claim = await tx.case.upsert({
+        where: { ownerId_submissionKey: { ownerId: owner.id, submissionKey: idempotencyKey } },
+        create: {
+          id: caseId,
+          ref: `TAV-PENDING-${caseId}`,
+          ownerId: owner.id,
+          title: agent.title,
+          category: agent.category,
+          location: agent.location,
+          channel: agent.channel,
+          description: agent.description || null,
+          privacyProtected: parsed.data.privacyProtected,
+          submissionKey: idempotencyKey,
+          checksum: agent.checksum,
+          riskScore: agent.riskScore,
+          duplicateOfRef: duplicate?.ref ?? null,
+          stage: "evidence-review",
+          status: "Evidence review",
+          priority: agent.priority,
+          eventCount: 0,
+        },
+        update: {},
+      });
+      if (claim.id !== caseId) {
+        return tx.case.findUniqueOrThrow({
+          where: { id: claim.id },
+          include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true },
+        });
+      }
+
+      const latestRef = await tx.case.findFirst({
+        where: { id: { not: caseId }, ref: { startsWith: "TAV-2026-" } },
+        orderBy: { ref: "desc" },
+        select: { ref: true },
+      });
+      const latestValue = Number(latestRef?.ref.match(/^TAV-2026-(\d+)$/)?.[1] ?? 0);
+      const nextValue = Math.max(REF_BASE + 1, latestValue + 1);
+      const counter = await tx.counter.upsert({
+        where: { id: "case-ref" },
+        create: { id: "case-ref", value: nextValue },
+        update: { value: { increment: 1 } },
+        select: { value: true },
+      });
+      const drafts = [
+        { actor: "SERA", action: "Signal received", tool: "intake.receive", detail: `SHA-256 ${agent.checksum}; channel ${agent.channel}; ${agent.script} script detected.` },
+        { actor: "SERA", action: "Normalized and privacy-checked", tool: "report.normalize", detail: `${agent.normalizedChanges} field(s) normalized; ${agent.redactions} personal value(s) redacted.` },
+        { actor: "ORIN", action: `Classified — ${agent.category}`, tool: "incident.classify", detail: `Priority ${agent.priority}; risk ${agent.riskScore}/100${agent.reasons.length ? `; signals: ${agent.reasons.join(", ")}` : "; no urgent keywords detected"}.` },
+        ...(geocodeDetail
+          ? [{ actor: "VERA", action: "Location geocoded", tool: "gis.geocode", detail: geocodeDetail }]
+          : []),
+        { actor: "VERA", action: "Duplicate check completed", tool: "duplicate.search", detail: duplicate ? `Potential duplicate ${duplicate.ref}; queued for human evidence review.` : "No match in the latest 100 owner records; queued for human evidence review." },
+      ];
+      const eventCounter = await tx.counter.upsert({
+        where: { id: "event-sequence" },
+        create: { id: "event-sequence", value: drafts.length },
+        update: { value: { increment: drafts.length } },
+        select: { value: true },
+      });
+      const firstEventSequence = eventCounter.value - drafts.length + 1;
+      const events = chainEvents(caseId, drafts, firstEventSequence);
+
+      return tx.case.update({
+        where: { id: caseId },
+        data: {
+          ref: `TAV-2026-${String(counter.value).padStart(4, "0")}`,
+          eventCount: events.length,
+          latestEventHash: events.at(-1)?.hash ?? null,
+          events: { create: events.map(({ caseId: _caseId, ...event }) => event) },
+        },
+        include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true },
+      });
+    });
+
+    return respond({ case: serialize(created) }, 201);
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      const replay = await db.case.findFirst({
+        where: { ownerId: session.accountId, submissionKey: idempotencyKey },
+        include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true },
+      });
+      if (replay) return respond({ case: serialize(replay) });
+      return respond({ error: "The reference could not be allocated — retry with the same submission key." }, 409);
+    }
+    console.error("[api/cases] POST failed", { code: error instanceof Error ? error.name : "UnknownError" });
+    return respond({ error: "The relay could not file this case — try again shortly." }, 500);
+  }
+}

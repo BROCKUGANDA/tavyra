@@ -1,0 +1,335 @@
+/* ============================================================
+   TAVYRA — THE LIVING RELAY · Global foundation
+   Generated tokens are the single source of truth.
+   This file adds: Tailwind bridge, typography classes, materials,
+   gradients, elevation utilities, focus system, motion keyframes.
+   ============================================================ */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "../../packages/tavyra-design-system/generated/tokens.css";
+
+/* ---------- Tailwind theme bridge (utilities read TAVYRA tokens) ---------- */
+@theme inline {
+  /* surfaces */
+  --color-canvas: var(--tvy-color-surface-canvas);
+  --color-workspace: var(--tvy-color-surface-workspace);
+  --color-panel: var(--tvy-color-surface-panel);
+  --color-elevated: var(--tvy-color-surface-elevated);
+  --color-sunken: var(--tvy-color-surface-sunken);
+  --color-overlay: var(--tvy-color-surface-overlay);
+  --color-inverse: var(--tvy-color-surface-inverse);
+  --color-atmos: var(--tvy-color-surface-atmosphere);
+  /* text */
+  --color-ink: var(--tvy-color-text-primary);
+  --color-ink-2: var(--tvy-color-text-secondary);
+  --color-ink-3: var(--tvy-color-text-muted);
+  --color-ink-disabled: var(--tvy-color-text-disabled);
+  --color-ink-inverse: var(--tvy-color-text-inverse);
+  --color-on-accent: var(--tvy-color-text-onaccent);
+  --color-link: var(--tvy-color-text-link);
+  /* lines */
+  --color-line-subtle: var(--tvy-color-border-subtle);
+  --color-line: var(--tvy-color-border-default);
+  --color-line-strong: var(--tvy-color-border-strong);
+  --color-line-focus: var(--tvy-color-border-focus);
+  --color-divider: var(--tvy-color-border-divider);
+  /* brand + actions */
+  --color-accent: var(--tvy-color-brand-accent);
+  --color-accent-strong: var(--tvy-color-brand-accentstrong);
+  --color-accent-subtle: var(--tvy-color-brand-accentsubtle);
+  --color-accent-text: var(--tvy-color-brand-accenttext);
+  --color-action: var(--tvy-color-action-primary);
+  --color-action-hover: var(--tvy-color-action-primaryhover);
+  --color-action-active: var(--tvy-color-action-primaryactive);
+  --color-danger-action: var(--tvy-color-action-danger);
+  /* status */
+  --color-ok: var(--tvy-color-status-successfg);
+  --color-ok-bg: var(--tvy-color-status-successbg);
+  --color-ok-line: var(--tvy-color-status-successborder);
+  --color-warn: var(--tvy-color-status-warningfg);
+  --color-warn-bg: var(--tvy-color-status-warningbg);
+  --color-warn-line: var(--tvy-color-status-warningborder);
+  --color-crit: var(--tvy-color-status-dangerfg);
+  --color-crit-bg: var(--tvy-color-status-dangerbg);
+  --color-crit-line: var(--tvy-color-status-dangerborder);
+  --color-info: var(--tvy-color-status-infofg);
+  --color-info-bg: var(--tvy-color-status-infobg);
+  --color-info-line: var(--tvy-color-status-infoborder);
+  --color-pending: var(--tvy-color-status-pendingfg);
+  --color-pending-bg: var(--tvy-color-status-pendingbg);
+  --color-pending-line: var(--tvy-color-status-pendingborder);
+  /* signals */
+  --color-signal-incoming: var(--tvy-color-signal-incoming);
+  --color-signal-correlated: var(--tvy-color-signal-correlated);
+  --color-signal-verified: var(--tvy-color-signal-verified);
+  --color-signal-action: var(--tvy-color-signal-action);
+  --color-signal-resolved: var(--tvy-color-signal-resolved);
+  --color-signal-ai: var(--tvy-color-signal-ai);
+  /* charts */
+  --color-chart-1: var(--tvy-color-chart-series1);
+  --color-chart-2: var(--tvy-color-chart-series2);
+  --color-chart-3: var(--tvy-color-chart-series3);
+  --color-chart-4: var(--tvy-color-chart-series4);
+  --color-chart-5: var(--tvy-color-chart-series5);
+  --color-chart-6: var(--tvy-color-chart-series6);
+  --color-chart-7: var(--tvy-color-chart-series7);
+  --color-chart-8: var(--tvy-color-chart-series8);
+  /* selection + skeleton */
+  --color-selected: var(--tvy-color-selection-bg);
+  --color-skeleton: var(--tvy-color-skeleton-base);
+  --color-skeleton-hi: var(--tvy-color-skeleton-highlight);
+  /* fonts */
+  --font-display: var(--tvy-typography-family-display);
+  --font-sans: var(--tvy-typography-family-sans);
+  --font-mono: var(--tvy-typography-family-mono);
+  /* radii */
+  --radius-xs: var(--tvy-radius-xs);
+  --radius-sm: var(--tvy-radius-sm);
+  --radius-md: var(--tvy-radius-md);
+  --radius-lg: var(--tvy-radius-lg);
+  --radius-xl: var(--tvy-radius-xl);
+  --radius-2xl: var(--tvy-radius-2xl);
+  /* motion */
+  --ease-tvy-standard: var(--tvy-motion-easing-standard);
+  --ease-tvy-enter: var(--tvy-motion-easing-enter);
+  --ease-tvy-exit: var(--tvy-motion-easing-exit);
+  --ease-tvy-emphasized: var(--tvy-motion-easing-emphasized);
+  --ease-tvy-settle: var(--tvy-motion-easing-settle);
+  --ease-tvy-data: var(--tvy-motion-easing-data);
+  --ease-tvy-camera: var(--tvy-motion-easing-camera);
+  /* shadcn compatibility aliases (var-chain keeps themes in sync) */
+  --color-background: var(--tvy-color-surface-canvas);
+  --color-foreground: var(--tvy-color-text-primary);
+  --color-card: var(--tvy-color-surface-panel);
+  --color-card-foreground: var(--tvy-color-text-primary);
+  --color-popover: var(--tvy-color-surface-elevated);
+  --color-popover-foreground: var(--tvy-color-text-primary);
+  --color-primary: var(--tvy-color-action-primary);
+  --color-primary-foreground: var(--tvy-color-text-onaccent);
+  --color-secondary: var(--tvy-color-action-secondary);
+  --color-secondary-foreground: var(--tvy-color-text-primary);
+  --color-muted: var(--tvy-color-surface-sunken);
+  --color-muted-foreground: var(--tvy-color-text-muted);
+  --color-accent-foreground: var(--tvy-color-text-primary);
+  --color-destructive: var(--tvy-color-action-danger);
+  --color-border: var(--tvy-color-border-default);
+  --color-input: var(--tvy-color-border-default);
+  --color-ring: var(--tvy-color-focus-ring);
+  --color-sidebar: var(--tvy-color-surface-workspace);
+  --color-sidebar-foreground: var(--tvy-color-text-primary);
+  --color-sidebar-primary: var(--tvy-color-action-primary);
+  --color-sidebar-primary-foreground: var(--tvy-color-text-onaccent);
+  --color-sidebar-accent: var(--tvy-color-action-ghost);
+  --color-sidebar-accent-foreground: var(--tvy-color-text-primary);
+  --color-sidebar-border: var(--tvy-color-border-subtle);
+  --color-sidebar-ring: var(--tvy-color-focus-ring);
+}
+
+/* ------------------------------- Base layer ------------------------------- */
+@layer base {
+  * {
+    border-color: var(--tvy-color-border-subtle);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--tvy-color-border-strong) transparent;
+  }
+  html[data-theme="abyss"], html[data-theme="obsidian"] { color-scheme: dark; }
+  html[data-theme="porcelain"] { color-scheme: light; }
+  body {
+    background: var(--tvy-color-surface-canvas);
+    color: var(--tvy-color-text-primary);
+    font-family: var(--tvy-typography-family-sans);
+    font-size: var(--tvy-typography-size-bodym);
+    line-height: var(--tvy-typography-lineheight-body);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--tvy-typography-family-display);
+    letter-spacing: var(--tvy-typography-letterspacing-heading);
+    line-height: var(--tvy-typography-lineheight-snug);
+    font-weight: var(--tvy-typography-weight-semibold);
+  }
+  ::selection {
+    background: var(--tvy-color-selection-bg);
+    color: var(--tvy-color-selection-fg);
+  }
+  :focus-visible {
+    outline: 2px solid var(--tvy-color-focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--tvy-radius-xs);
+  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--tvy-color-border-default);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--tvy-color-border-strong); }
+  svg { display: block; }
+  button, a, [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* --------------------------- Typography utilities -------------------------- */
+@layer components {
+  .tvy-display-xl { font: var(--tvy-typography-weight-semibold) var(--tvy-typography-size-displayxl)/var(--tvy-typography-lineheight-tight) var(--tvy-typography-family-display); letter-spacing: var(--tvy-typography-letterspacing-display); }
+  /* Token-anchored responsive step-down: display-xl renders at the displayL
+     token size on small viewports so hero lockups stay composed. */
+  @media (max-width: 640px) {
+    .tvy-display-xl { font-size: var(--tvy-typography-size-displayl); }
+  }
+  .tvy-display-l  { font: var(--tvy-typography-weight-semibold) var(--tvy-typography-size-displayl)/var(--tvy-typography-lineheight-tight) var(--tvy-typography-family-display); letter-spacing: var(--tvy-typography-letterspacing-display); }
+  .tvy-h1 { font: var(--tvy-typography-weight-semibold) var(--tvy-typography-size-h1)/var(--tvy-typography-lineheight-snug) var(--tvy-typography-family-display); letter-spacing: var(--tvy-typography-letterspacing-heading); }
+  .tvy-h2 { font: var(--tvy-typography-weight-semibold) var(--tvy-typography-size-h2)/var(--tvy-typography-lineheight-snug) var(--tvy-typography-family-display); letter-spacing: var(--tvy-typography-letterspacing-heading); }
+  .tvy-h3 { font: var(--tvy-typography-weight-semibold) var(--tvy-typography-size-h3)/var(--tvy-typography-lineheight-heading) var(--tvy-typography-family-display); }
+  .tvy-h4 { font: var(--tvy-typography-weight-semibold) var(--tvy-typography-size-h4)/var(--tvy-typography-lineheight-heading) var(--tvy-typography-family-display); }
+  .tvy-body-l { font: var(--tvy-typography-weight-regular) var(--tvy-typography-size-bodyl)/var(--tvy-typography-lineheight-body) var(--tvy-typography-family-sans); }
+  .tvy-body-m { font: var(--tvy-typography-weight-regular) var(--tvy-typography-size-bodym)/var(--tvy-typography-lineheight-body) var(--tvy-typography-family-sans); }
+  .tvy-body-s { font: var(--tvy-typography-weight-regular) var(--tvy-typography-size-bodys)/var(--tvy-typography-lineheight-dense) var(--tvy-typography-family-sans); }
+  .tvy-label { font: var(--tvy-typography-weight-semibold) var(--tvy-typography-size-label)/var(--tvy-typography-lineheight-label) var(--tvy-typography-family-sans); letter-spacing: var(--tvy-typography-letterspacing-label); text-transform: uppercase; }
+  .tvy-micro { font: var(--tvy-typography-weight-medium) var(--tvy-typography-size-micro)/var(--tvy-typography-lineheight-label) var(--tvy-typography-family-sans); letter-spacing: var(--tvy-typography-letterspacing-micro); text-transform: uppercase; }
+  .tvy-mono  { font-family: var(--tvy-typography-family-mono); letter-spacing: var(--tvy-typography-letterspacing-mono); }
+  .tvy-mono-s { font: var(--tvy-typography-weight-regular) var(--tvy-typography-size-monos)/var(--tvy-typography-lineheight-dense) var(--tvy-typography-family-mono); letter-spacing: var(--tvy-typography-letterspacing-mono); }
+  .tvy-num   { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+  .tvy-measure { max-width: 72ch; }
+
+  /* ------------------------------ Surfaces -------------------------------- */
+  .tvy-canvas { background: var(--tvy-color-surface-canvas); color: var(--tvy-color-text-primary); }
+  .tvy-panel {
+    background: var(--tvy-color-surface-panel);
+    border: 1px solid var(--tvy-color-border-subtle);
+    border-radius: var(--tvy-radius-lg);
+  }
+  .tvy-panel-lg { border-radius: var(--tvy-radius-xl); }
+  .tvy-elevated {
+    background: var(--tvy-color-surface-elevated);
+    border: 1px solid var(--tvy-color-border-default);
+    box-shadow: var(--tvy-shadow-high);
+    border-radius: var(--tvy-radius-xl);
+  }
+  .tvy-sunken { background: var(--tvy-color-surface-sunken); border-radius: var(--tvy-radius-md); }
+  .tvy-divider { border: 0; border-top: 1px solid var(--tvy-color-border-divider); }
+  .tvy-atmosphere {
+    background:
+      radial-gradient(90% 70% at 15% 0%, color-mix(in srgb, var(--tvy-color-brand-accent) 9%, transparent) 0%, transparent 55%),
+      radial-gradient(70% 60% at 95% 10%, color-mix(in srgb, var(--tvy-color-signal-ai) 7%, transparent) 0%, transparent 50%),
+      var(--tvy-color-surface-canvas);
+  }
+
+  /* ----------------------------- Elevation -------------------------------- */
+  .tvy-shadow-flat    { box-shadow: var(--tvy-shadow-flat); }
+  .tvy-shadow-low     { box-shadow: var(--tvy-shadow-low); }
+  .tvy-shadow-medium  { box-shadow: var(--tvy-shadow-medium); }
+  .tvy-shadow-high    { box-shadow: var(--tvy-shadow-high); }
+  .tvy-shadow-floating{ box-shadow: var(--tvy-shadow-floating); }
+  .tvy-shadow-modal   { box-shadow: var(--tvy-shadow-modal); }
+  .tvy-shadow-inset   { box-shadow: var(--tvy-shadow-inset); }
+
+  /* ------------------------ Gradient library (named) ----------------------- */
+  .tvy-grad-abyss        { background-image: var(--tvy-gradient-abyssmineral); }
+  .tvy-grad-atmosphere   { background-image: var(--tvy-gradient-porcelainatmosphere); }
+  .tvy-grad-signal       { background-image: var(--tvy-gradient-livingsignal); }
+  .tvy-grad-resolution   { background-image: var(--tvy-gradient-relayresolution); }
+  .tvy-grad-intelligence { background-image: var(--tvy-gradient-intelligencefield); }
+  .tvy-grad-mineral      { background-image: var(--tvy-gradient-mineraldepth); }
+  .tvy-grad-topographic  { background-image: var(--tvy-gradient-topographic); }
+  .tvy-grad-verification { background-image: var(--tvy-gradient-verification); }
+  .tvy-grad-flow         { background-image: var(--tvy-gradient-networkflow); }
+  .tvy-grad-alert        { background-image: var(--tvy-gradient-alertcontrolled); }
+
+  /* ------------------------ Material treatments ---------------------------- */
+  .tvy-mat-ceramic {
+    background: var(--tvy-color-surface-panel);
+    border: 1px solid var(--tvy-color-border-subtle);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tvy-color-text-primary) 5%, transparent);
+    border-radius: var(--tvy-radius-lg);
+  }
+  .tvy-mat-brushed {
+    background:
+      repeating-linear-gradient(98deg, color-mix(in srgb, var(--tvy-color-text-primary) 3%, transparent) 0 1px, transparent 1px 3px),
+      var(--tvy-color-surface-panel);
+    border: 1px solid var(--tvy-color-border-subtle);
+    border-radius: var(--tvy-radius-lg);
+  }
+  .tvy-mat-glass {
+    background: color-mix(in srgb, var(--tvy-color-surface-overlay) 78%, transparent);
+    border: 1px solid var(--tvy-color-border-default);
+    backdrop-filter: blur(14px) saturate(1.15);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    border-radius: var(--tvy-radius-xl);
+  }
+  .tvy-mat-atmos {
+    background:
+      radial-gradient(80% 100% at 20% 0%, color-mix(in srgb, var(--tvy-color-brand-accent) 8%, transparent) 0%, transparent 60%),
+      var(--tvy-color-surface-panel);
+    border: 1px solid var(--tvy-color-border-subtle);
+    border-radius: var(--tvy-radius-xl);
+  }
+  .tvy-mat-carto {
+    background:
+      radial-gradient(color-mix(in srgb, var(--tvy-color-map-graticule) 100%, transparent) 1px, transparent 1px) 0 0 / 22px 22px,
+      var(--tvy-color-surface-sunken);
+    border: 1px solid var(--tvy-color-border-subtle);
+    border-radius: var(--tvy-radius-lg);
+  }
+
+  /* --------------------------- Interaction helpers ------------------------- */
+  .tvy-focus-ring:focus-visible {
+    outline: var(--tvy-border-width-focus) solid var(--tvy-color-focus-ring);
+    outline-offset: 2px;
+  }
+  .tvy-skip-link {
+    position: absolute; left: 16px; top: -48px; z-index: 100;
+    background: var(--tvy-color-action-primary); color: var(--tvy-color-text-onaccent);
+    padding: 8px 14px; border-radius: var(--tvy-radius-md);
+    font: var(--tvy-typography-weight-semibold) var(--tvy-typography-size-bodys)/1 var(--tvy-typography-family-sans);
+    transition: top var(--tvy-motion-duration-short) var(--tvy-motion-easing-enter);
+  }
+  .tvy-skip-link:focus { top: 12px; }
+  .tvy-link { color: var(--tvy-color-text-link); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--tvy-color-text-link) 40%, transparent); }
+  .tvy-link:hover { text-decoration-color: currentColor; }
+
+  /* ------------------------------ Motion ----------------------------------- */
+  @keyframes tvy-core-pulse {
+    0%, 100% { transform: scale(1); opacity: 0.85; }
+    50% { transform: scale(1.14); opacity: 1; }
+  }
+  @keyframes tvy-core-pulse-lg {
+    0%, 100% { transform: scale(1); opacity: 0.35; }
+    50% { transform: scale(1.3); opacity: 0.1; }
+  }
+  @keyframes tvy-orbit-spin { to { transform: rotate(360deg); } }
+  @keyframes tvy-shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+  @keyframes tvy-scanline { 0% { transform: translateY(-110%); } 100% { transform: translateY(410%); } }
+  @keyframes tvy-dash-flow { to { stroke-dashoffset: -24; } }
+  @keyframes tvy-fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes tvy-fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes tvy-blip {
+    0% { transform: scale(0.6); opacity: 0.9; }
+    100% { transform: scale(2.4); opacity: 0; }
+  }
+}
+
+/* ------------------------- Motion preference safety ------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+[data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Scroll containment helper for long portal sections */
+.tvy-scrollbox { overflow-y: auto; overscroll-behavior: contain; }

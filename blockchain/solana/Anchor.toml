@@ -1,0 +1,18 @@
+[features]
+seeds = false
+skip-lint = false
+
+[programs.mainnet]
+# UNASSIGNED — see blockchain/docs/MAINNET_DEPLOYMENT.md stage 7.
+tavyra_proof_relay = "9AUMLMRy4c7XUU3hw4fw6f8PVzyC491ZhEKg6692x2mt"
+
+[programs.devnet]
+# UNASSIGNED — see blockchain/docs/MAINNET_DEPLOYMENT.md stage 3.
+tavyra_proof_relay = "9AUMLMRy4c7XUU3hw4fw6f8PVzyC491ZhEKg6692x2mt"
+
+[registry]
+url = "https://api.apr.io"
+
+[provider]
+cluster = "mainnet-beta"
+wallet = "~/.config/solana/id.json"

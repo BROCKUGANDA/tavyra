@@ -1,0 +1,6 @@
+[submodule "blockchain/ethereum/lib/openzeppelin-contracts"]
+	path = blockchain/ethereum/lib/openzeppelin-contracts
+	url = https://github.com/OpenZeppelin/openzeppelin-contracts
+[submodule "blockchain/ethereum/lib/forge-std"]
+	path = blockchain/ethereum/lib/forge-std
+	url = https://github.com/foundry-rs/forge-std

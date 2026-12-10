@@ -1,0 +1,124 @@
+"use client";
+/**
+ * TAVYRA design-system portal — 3D Living Relay view.
+ * Dynamically imported (client-only island): Three.js never enters the
+ * initial bundle or the server render path.
+ */
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { TvBadge, TvButton, TvCard, TvSegmented, SectionHeading } from "@/ds/primitives";
+import { useTavyraPrefs } from "@/ds/theme";
+import { LivingRelay3D, RelayStaticFallback, useRelayQuality, type RelayNode } from "@/ds/relay3d";
+import { DEMO_RELAY_NODES, DEMO_RELAY_LINKS, DEMO_DATA_LABEL, DEMO_DATA_NOTE } from "@/lib/demo-data";
+import { ViewFrame } from "./foundation-views";
+
+export function Relay3DView() {
+  const { motionEnabled } = useTavyraPrefs();
+  const { quality: deviceQuality, reason } = useRelayQuality();
+  const [quality, setQuality] = useState<"high" | "low">(deviceQuality);
+  const [selected, setSelected] = useState<RelayNode | null>(null);
+
+  return (
+    <ViewFrame>
+      <SectionHeading eyebrow="SIGNATURE ENGINE" title="The Living Relay">
+        A proprietary Three.js scene: procedural topographic globe (custom GLSL), instanced data nodes,
+        flow-shader connection pathways and a fresnel atmosphere. The representation is grounded in the
+        loaded dataset — <TvBadge tone="warning">{DEMO_DATA_LABEL}</TvBadge> — and never fabricates live activity.
+      </SectionHeading>
+
+      <TvCard elevation="low" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <TvBadge tone="warning">{DEMO_DATA_LABEL}</TvBadge>
+            <TvBadge tone="neutral">device tier: {quality} — {reason}</TvBadge>
+          </div>
+          <TvSegmented
+            label="Render quality"
+            value={quality}
+            onChange={setQuality}
+            options={[{ value: "high", label: "High" }, { value: "low", label: "Low power" }]}
+          />
+        </div>
+        <div className="relative">
+          <LivingRelay3D
+            nodes={DEMO_RELAY_NODES}
+            links={DEMO_RELAY_LINKS}
+            motionOn={motionEnabled}
+            quality={quality}
+            onSelect={setSelected}
+            selectedId={selected?.id}
+            height={420}
+          />
+          <AnimatePresence>
+            {selected && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 8 }}
+                className="tvy-shadow-floating absolute bottom-3 left-3 right-3 flex items-center justify-between gap-3 rounded-[var(--tvy-radius-md)] border border-line bg-elevated px-4 py-3 sm:right-auto sm:w-[380px]"
+                role="status"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] font-semibold text-ink">{selected.label}</p>
+                  <p className="tvy-mono-s text-ink-3">{selected.kind} · {selected.lat.toFixed(2)}°, {selected.lon.toFixed(2)}° · weight {selected.weight?.toFixed(2)}</p>
+                </div>
+                <TvButton variant="ghost" size="sm" onClick={() => setSelected(null)}>Close</TvButton>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+        <p className="tvy-micro text-ink-3">
+          Drag to rotate · scroll to zoom · click a node to inspect. The scene is never required for essential operations —
+          the same dataset is available below as an accessible table.
+        </p>
+      </TvCard>
+
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <TvCard elevation="low" className="flex flex-col gap-3">
+          <h3 className="tvy-h4">Static fallback — data-grounded projection</h3>
+          <RelayStaticFallback nodes={DEMO_RELAY_NODES} links={DEMO_RELAY_LINKS} height={240} />
+          <p className="tvy-body-s text-ink-3">
+            Shown automatically on WebGL loss (with context-restoration), on devices without WebGL, and whenever reduced
+            motion is active. The same records, honestly rendered.
+          </p>
+        </TvCard>
+        <TvCard elevation="low" className="flex flex-col gap-3">
+          <h3 className="tvy-h4">Reliability contract</h3>
+          <ul className="flex flex-col gap-2 text-[13px] text-ink-2">
+            <li>· WebGL loss → static fallback + context-restored recovery.</li>
+            <li>· Low-memory / low-power devices → low tier: fewer arcs, capped pixel ratio, smaller geometry.</li>
+            <li>· Reduced motion → static composed frame; no rotation, no flow.</li>
+            <li>· Hidden tab → render loop pauses (visibility check in every useFrame).</li>
+            <li>· Keyboard: dataset table below is the accessible alternative to node inspection.</li>
+            <li>· Scene error boundary contains any render failure without touching the application.</li>
+          </ul>
+        </TvCard>
+      </section>
+
+      <TvCard elevation="low" className="flex flex-col gap-3">
+        <h3 className="tvy-h4">Scene dataset — accessible alternative</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-[13px]" aria-label="Living Relay dataset">
+            <thead><tr className="border-b border-line-subtle">
+              <th className="tvy-label py-2 text-ink-3">Node</th><th className="tvy-label py-2 text-ink-3">Kind</th>
+              <th className="tvy-label py-2 text-ink-3">Lat</th><th className="tvy-label py-2 text-ink-3">Lon</th>
+              <th className="tvy-label py-2 text-ink-3">Weight</th>
+            </tr></thead>
+            <tbody>
+              {DEMO_RELAY_NODES.map((n) => (
+                <tr key={n.id} className="border-b border-line-subtle last:border-0">
+                  <td className="py-2 text-ink">{n.label}</td>
+                  <td className="py-2"><TvBadge tone={n.kind === "incident" ? "warning" : n.kind === "resolved" ? "success" : "neutral"}>{n.kind}</TvBadge></td>
+                  <td className="tvy-num py-2 text-ink-2">{n.lat}</td>
+                  <td className="tvy-num py-2 text-ink-2">{n.lon}</td>
+                  <td className="tvy-num py-2 text-ink-2">{n.weight}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="tvy-micro text-ink-3">{DEMO_DATA_NOTE}</p>
+      </TvCard>
+    </ViewFrame>
+  );
+}

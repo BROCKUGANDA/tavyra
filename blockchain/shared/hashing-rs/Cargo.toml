@@ -1,0 +1,9 @@
+[package]
+name = "tavyra-proof-hashing"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+sha2 = "0.10"
+hex = "0.4"
+serde_json = { version = "1.0", features = ["preserve_order"] }

@@ -1,0 +1,142 @@
+{
+  "$name": "ABYSS",
+  "$description": "Primary dark operating environment. Deep navy canvases, mineral teal actions, restrained coral and amber status light, soft white typography.",
+  "$appearance": "dark",
+  "color": {
+    "brand": {
+      "accent": "#27D5BF",
+      "accentStrong": "#4FE0CC",
+      "accentMuted": "#1E8F84",
+      "accentSubtle": "rgba(39,213,191,0.13)",
+      "onAccent": "#05201C",
+      "accentText": "#4FE0CC"
+    },
+    "surface": {
+      "canvas": "#07151C",
+      "workspace": "#0A1D26",
+      "panel": "#0D2831",
+      "elevated": "#102E39",
+      "sunken": "#050F14",
+      "overlay": "#0D2831",
+      "inverse": "#E9F1F2",
+      "inverseText": "#07151C",
+      "atmosphere": "#10313B"
+    },
+    "text": {
+      "primary": "#E8F0F1",
+      "secondary": "#A9BEC5",
+      "muted": "#7E969E",
+      "disabled": "#54666D",
+      "inverse": "#07151C",
+      "onAccent": "#05201C",
+      "link": "#4FE0CC",
+      "mono": "#9FB6BC"
+    },
+    "border": {
+      "subtle": "rgba(232,240,241,0.08)",
+      "default": "rgba(232,240,241,0.17)",
+      "strong": "rgba(232,240,241,0.45)",
+      "focus": "#27D5BF",
+      "divider": "rgba(232,240,241,0.10)"
+    },
+    "action": {
+      "primary": "#27D5BF",
+      "primaryHover": "#4FE0CC",
+      "primaryActive": "#12BBA6",
+      "secondary": "rgba(232,240,241,0.06)",
+      "secondaryHover": "rgba(232,240,241,0.12)",
+      "ghost": "rgba(232,240,241,0.08)",
+      "danger": "#E65E6A",
+      "dangerHover": "#F2868F",
+      "disabled": "rgba(232,240,241,0.07)"
+    },
+    "status": {
+      "successFg": "#4CD9A2",
+      "successBg": "rgba(76,217,162,0.11)",
+      "successBorder": "rgba(76,217,162,0.34)",
+      "warningFg": "#F4BD60",
+      "warningBg": "rgba(244,189,96,0.11)",
+      "warningBorder": "rgba(244,189,96,0.34)",
+      "dangerFg": "#F2868F",
+      "dangerBg": "rgba(230,94,106,0.12)",
+      "dangerBorder": "rgba(230,94,106,0.36)",
+      "infoFg": "#ADA3FF",
+      "infoBg": "rgba(147,135,255,0.11)",
+      "infoBorder": "rgba(147,135,255,0.34)",
+      "pendingFg": "#F4BD60",
+      "pendingBg": "rgba(244,189,96,0.09)",
+      "pendingBorder": "rgba(244,189,96,0.30)"
+    },
+    "signal": {
+      "incoming": "#FF8064",
+      "correlated": "#F4BD60",
+      "verified": "#4CD9A2",
+      "action": "#27D5BF",
+      "resolved": "#B9F1D8",
+      "ai": "#9387FF"
+    },
+    "chart": {
+      "series1": "#27D5BF",
+      "series2": "#FF8064",
+      "series3": "#F4BD60",
+      "series4": "#9387FF",
+      "series5": "#57DBA0",
+      "series6": "#95A9B1",
+      "series7": "#E65E6A",
+      "series8": "#6FE2D2",
+      "grid": "rgba(232,240,241,0.07)",
+      "axis": "#7E969E",
+      "track": "rgba(232,240,241,0.10)"
+    },
+    "map": {
+      "land": "#0D2831",
+      "water": "#04121A",
+      "coastline": "#2A4A54",
+      "graticule": "rgba(149,169,177,0.14)",
+      "boundaryJurisdiction": "#6FE2D2",
+      "markerIncident": "#FF8064",
+      "markerVerified": "#57DBA0",
+      "route": "#27D5BF",
+      "cluster": "#9387FF",
+      "terrainHigh": "#35606B",
+      "terrainLow": "#0A1D26"
+    },
+    "focus": {
+      "ring": "#27D5BF",
+      "ringOffset": "rgba(7,21,28,0.9)"
+    },
+    "selection": {
+      "bg": "rgba(39,213,191,0.16)",
+      "fg": "#CFF3ED"
+    },
+    "overlay": {
+      "scrim": "rgba(3,10,14,0.62)",
+      "backdrop": "rgba(7,21,28,0.72)"
+    },
+    "skeleton": {
+      "base": "rgba(232,240,241,0.06)",
+      "highlight": "rgba(232,240,241,0.13)"
+    }
+  },
+  "shadow": {
+    "flat": "0 0 0 1px rgba(232,240,241,0.07)",
+    "low": "0 1px 3px rgba(0,0,0,0.40), 0 0 0 1px rgba(232,240,241,0.07)",
+    "medium": "0 6px 18px -4px rgba(0,0,0,0.50), 0 0 0 1px rgba(232,240,241,0.08)",
+    "high": "0 16px 48px -12px rgba(0,0,0,0.60), 0 0 0 1px rgba(232,240,241,0.09)",
+    "floating": "0 24px 64px -16px rgba(0,0,0,0.66), 0 0 0 1px rgba(232,240,241,0.10)",
+    "modal": "0 32px 80px -20px rgba(0,0,0,0.72), 0 0 0 1px rgba(232,240,241,0.12)",
+    "inset": "inset 0 1px 4px rgba(0,0,0,0.44)"
+  },
+  "gradient": {
+    "abyssMineral": "linear-gradient(135deg, #07151C 0%, #10313B 58%, #174B50 100%)",
+    "porcelainAtmosphere": "radial-gradient(120% 120% at 20% 0%, rgba(39,213,191,0.10) 0%, rgba(7,21,28,0) 55%)",
+    "livingSignal": "linear-gradient(120deg, #F4BD60 0%, #FF8064 55%, #BD6689 100%)",
+    "relayResolution": "linear-gradient(135deg, #27D5BF 0%, #B9F1D8 100%)",
+    "intelligenceField": "linear-gradient(135deg, #9387FF 0%, #27D5BF 100%)",
+    "mineralDepth": "linear-gradient(155deg, #0D2831 0%, #183B43 60%, #274952 100%)",
+    "topographic": "linear-gradient(180deg, rgba(53,96,107,0.35) 0%, rgba(10,29,38,0.0) 100%)",
+    "verification": "linear-gradient(90deg, rgba(76,217,162,0.0) 0%, rgba(76,217,162,0.45) 50%, rgba(185,241,216,0.0) 100%)",
+    "networkFlow": "linear-gradient(90deg, rgba(39,213,191,0.0) 0%, rgba(39,213,191,0.55) 45%, rgba(147,135,255,0.0) 100%)",
+    "alertControlled": "linear-gradient(135deg, rgba(230,94,106,0.16) 0%, rgba(230,94,106,0.04) 100%)"
+  }
+}

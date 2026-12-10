@@ -1,0 +1,140 @@
+{
+  "$description": "TAVYRA Tier-2 semantic tokens. Roles describe MEANING, not components. Every theme (abyss.json / porcelain.json / obsidian.json) resolves every role listed here. Components must consume semantic roles only — never primitives.",
+  "color": {
+    "brand": {
+      "accent": "Primary interactive brand accent (Relay Teal family)",
+      "accentStrong": "High-emphasis accent for active/selected states",
+      "accentMuted": "Quiet accent for decorative signal traces",
+      "accentSubtle": "Low-opacity accent wash for selection backgrounds",
+      "onAccent": "Text/graphics placed on accent fills",
+      "accentText": "Accent used AS text (links, active labels) — contrast-verified"
+    },
+    "surface": {
+      "canvas": "Application canvas — deepest layer behind everything",
+      "workspace": "Primary working surface where content panels sit",
+      "panel": "Standard panel/card surface",
+      "elevated": "Raised surface — floating panels, popovers",
+      "sunken": "Recessed surface — wells, code blocks, map insets",
+      "overlay": "Command overlays, dialogs, immersive surfaces",
+      "inverse": "Inverse surface (used against canvas for emphasis blocks)",
+      "inverseText": "Text on inverse surface",
+      "atmosphere": "Atmospheric wash layered behind hero/3D surfaces"
+    },
+    "text": {
+      "primary": "Highest-emphasis text",
+      "secondary": "Supporting text — descriptions, metadata",
+      "muted": "De-emphasized text — timestamps, placeholders, footnotes",
+      "disabled": "Disabled control text",
+      "inverse": "Text on inverse/accent surfaces",
+      "onAccent": "Text placed on accent-colored fills",
+      "link": "Interactive link text",
+      "mono": "Technical metadata text — inherits mono family via component layer"
+    },
+    "border": {
+      "subtle": "Hairline separation inside surfaces",
+      "default": "Standard component border",
+      "strong": "Interactive control boundary — selected, hovered or editable",
+      "focus": "Keyboard focus indicator",
+      "divider": "Static content dividers"
+    },
+    "action": {
+      "primary": "Primary action fill",
+      "primaryHover": "Primary action hover fill",
+      "primaryActive": "Primary action pressed fill",
+      "secondary": "Secondary action fill (outlined)",
+      "secondaryHover": "Secondary action hover fill",
+      "ghost": "Ghost/quiet action hover wash",
+      "danger": "Destructive action fill",
+      "dangerHover": "Destructive hover fill",
+      "disabled": "Disabled action fill"
+    },
+    "status": {
+      "successFg": "Success text/icon color (verified, resolved, connected)",
+      "successBg": "Success quiet background",
+      "successBorder": "Success boundary",
+      "warningFg": "Warning text/icon color (awaiting review, degraded)",
+      "warningBg": "Warning quiet background",
+      "warningBorder": "Warning boundary",
+      "dangerFg": "Danger text/icon color (failed, critical)",
+      "dangerBg": "Danger quiet background",
+      "dangerBorder": "Danger boundary",
+      "infoFg": "Informational text/icon color",
+      "infoBg": "Informational quiet background",
+      "infoBorder": "Informational boundary",
+      "pendingFg": "Pending/awaiting text color",
+      "pendingBg": "Pending quiet background",
+      "pendingBorder": "Pending boundary"
+    },
+    "signal": {
+      "incoming": "New community signal entering the network",
+      "correlated": "Correlated/duplicated signal cluster",
+      "verified": "Evidence verified",
+      "action": "Approved action in execution",
+      "resolved": "Verified resolution",
+      "ai": "AI/agent intelligence tint"
+    },
+    "chart": {
+      "series1": "Chart series 1 — primary metric",
+      "series2": "Chart series 2",
+      "series3": "Chart series 3",
+      "series4": "Chart series 4",
+      "series5": "Chart series 5",
+      "series6": "Chart series 6",
+      "series7": "Chart series 7",
+      "series8": "Chart series 8",
+      "grid": "Chart gridlines",
+      "axis": "Chart axis text",
+      "track": "Progress/track fill behind data"
+    },
+    "map": {
+      "land": "Land mass fill",
+      "water": "Water fill",
+      "coastline": "Coast/boundary stroke",
+      "graticule": "Coordinate graticule linework",
+      "boundaryJurisdiction": "Jurisdiction boundary stroke",
+      "markerIncident": "Incident marker",
+      "markerVerified": "Verified marker",
+      "route": "Connection route stroke",
+      "cluster": "Cluster fill",
+      "terrainHigh": "Topographic high value",
+      "terrainLow": "Topographic low value"
+    },
+    "focus": {
+      "ring": "Keyboard focus ring color",
+      "ringOffset": "Focus ring offset gap"
+    },
+    "selection": {
+      "bg": "Selected row/item background",
+      "fg": "Selected text color"
+    },
+    "overlay": {
+      "scrim": "Modal/drawer scrim",
+      "backdrop": "Frosted command backdrop"
+    },
+    "skeleton": {
+      "base": "Skeleton base fill",
+      "highlight": "Skeleton shimmer highlight"
+    }
+  },
+  "shadow": {
+    "flat": "Flat surface — no shadow, border-defined",
+    "low": "Slight lift — cards at rest",
+    "medium": "Raised — sticky bars, active cards",
+    "high": "Floating panels, popovers",
+    "floating": "Drawers and command surfaces",
+    "modal": "Dialogs and immersive overlays",
+    "inset": "Sunken wells"
+  },
+  "gradient": {
+    "abyssMineral": "Hero dark surface — abyss into mineral teal",
+    "porcelainAtmosphere": "Light hero wash — porcelain atmospheric",
+    "livingSignal": "Incoming signal energy — amber to coral",
+    "relayResolution": "Verified resolution — teal to mint",
+    "intelligenceField": "AI insight — violet to teal",
+    "mineralDepth": "Deep panel accent gradient",
+    "topographic": "Elevation/topographic banding",
+    "verification": "Verification sweep",
+    "networkFlow": "Connection pathway flow",
+    "alertControlled": "Controlled alert surface — restrained coral"
+  }
+}

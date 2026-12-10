@@ -1,0 +1,168 @@
+# Championship Audit — TAVYRA vs. Create AI Agents Championship (Dubai)
+
+**Date:** 5 December 2026 · **Target category:** Best Societal AI Agent
+**Verdict:** A credible, competition-ready prototype for Best Societal — with
+three evidence gaps (field validation, pitch/demo assets, simulated
+execution) that must close before submission. The engineering is not the
+weak link; proof of real-world value is.
+
+Sources (official): Dubai Chamber of Digital Economy championship page
+(https://www.dubaichamberdigital.com/en/create-ai-agents) and the Dubai Media
+Office launch release, Oct 2026. **No numerical judging weights have been
+published** — the organiser states a jury uses predetermined criteria. Where
+this audit scores, it uses the organiser's own stated emphases: real problem
+& customer need, agent behaviour (plan → tools → action, learn from results),
+business potential & scalability, measurable impact, technical functionality,
+originality, and data protection. Verify final specifications on the
+participant platform after registering.
+
+> ⚠️ **Deadline ambiguity to resolve immediately:** the programme page
+> timeline shows registration closing and submission in **January 2027**;
+> the launch release says registration closes **December 2026**. Plan to the
+> earlier date. Team size max 6; submission in English; prototype + pitch
+> deck + demo video required (plus a summary report per the registration
+> terms).
+
+---
+
+## 1. Category fit
+
+| Category | Fit | Reasoning |
+|---|---|---|
+| **Best Societal AI Agent** ✅ target | **Strong** | Community reports → verified public action; social resilience, inclusion (free contributor tier, one-click tour, Arabic-script intake), accountability of public responses. This is TAVYRA's actual product. |
+| Best Business AI Agent | Viable second | Same engine sold to a municipality/utility's operations team: triage queues, approval governance, audit trail. Reframing costs little; Societal framing is more distinctive and the evidence (resident-facing lifecycle) matches it better today. |
+| Best Personal AI Agent | Weak | No personal-productivity/health surface; would require repositioning. |
+| Best Youth AI Agent | Closed unless | …a lead applicant under 21 **at registration** is named (team must be youth-led). Currently no single lead confirmed — resolve and record before registering; do not enter Youth on assumption. |
+
+## 2. Scorecard against stated judging emphases
+
+| # | Criterion | Verdict | Evidence in repo | Remaining gap / action |
+|---|---|---|---|---|
+| 1 | Real problem, defined users | **Partial** | Intake→resolution lifecycle for community reports (`src/portal/views/intake.tsx`, operations flow); categories/channels model real civic signals | No field evidence yet: affected-user counts, current manual process, interviews. **Action:** run 5–10 user/operator interviews (residents + one municipal/utility desk), document current workflow + pain in numbers. |
+| 2 | A real agent, not a chatbot | **Partial–Meet** | Multi-step pipeline with named tools (`intake.receive`, `report.normalize`, `incident.classify`, `duplicate.search`, `proposal.create`, `approval.record`, `workorder.execute`, `resolution.verify`); persistent state; human approval gate; resolution feedback closes the loop (`src/lib/agent-pipeline.ts`, `src/app/api/cases/route.ts`, `src/app/api/operations/cases/[id]/route.ts`). Governed tool execution with approval holds in Integration Fabric (`executeGoverned`). | "Reason/plan/learn" is rules-based, not LLM reasoning; execution adapter is simulated. Position honestly: deterministic = auditable & safe for civic data; roadmap an LLM-assist mode behind the same approval gate. **Action:** demo must show a tool call taking real action (GIS geocode via Nominatim connector is live code — wire one governed call into the demo path or present Integration Fabric execution live). |
+| 3 | Measurable impact | **Partial** | Internal validation: labelled corpus 12/12 priority classifications, 0 planted email/phone values leaked, 2,400 pipeline runs < 2s (`tests/agent-benchmark.test.ts`); 148 unit/integration tests + full-lifecycle E2E passing | Synthetic ≠ field impact. **Action (highest value):** baseline study — time manual triage on the same 12 cases vs TAVYRA, record minutes/case, correction rate, duplicate precision. Label every pitch number *measured / estimated / proposed*. Never present the synthetic corpus as field results. |
+| 4 | Business potential & scalability | **Partial** | Buyer is identifiable (municipalities, utilities, housing/community operators); access tiers exist (tour / free contributor / institutional, `landing-sections.tsx`); Integration Fabric (connectors, MCP/A2A registries, webhooks) is the expansion surface | No pricing, no customer, no LOI. SQLite single-node + in-memory rate limits won't scale to a city — say so and name the path (Prisma provider → Postgres; Redis/shared rate store). **Action:** one-page business model (per-operator institutional licences; municipalities as anchor buyers) + Dubai entity plan (winners must hold a valid Dubai trade licence to receive the grant). |
+| 5 | Fully functional, demonstrable live | **Meet (prototype stage)** | End-to-end live today: signup + email verification → private intake (redaction visible) → persisted case → operator propose/approve/execute → resolution → hash-chain verification — automated in `tests/e2e/workflow.spec.ts` (2/2 passing). One-click read-only tour needs no email/RPC | Grand Final demands "fully functional — not an MVP" **live on stage**. External execution is simulated; chain anchoring is gated off. **Action:** deploy canonical HTTPS build, rehearse the tour path offline-capable, record the demo video as backup, disclose simulation bounds in the pitch before judges find them. |
+| 6 | Originality | **Meet** | Original pipeline, design system, brand, proof engine (TS↔Rust↔Solidity golden vectors). Built on standard OSS (Next.js, Prisma, Radix) — libraries, not a copied agent | State the OSS/open-licence basis and what is original in the summary report; keep the (renamed) package identity honest — template scaffolding is not presented as original work. |
+| 7 | Data protection / no leakage | **Meet — strength** | Email/phone redaction before persistence; server-side RBAC on every route; HMAC sessions (HttpOnly/SameSite/Secure, 8h TTL, timing-safe); Zod-validated bounded request bodies (400/413/422); hash-chained append-only events; credentials AES-256-GCM at rest, never serialized; webhook HMAC + 300s replay window + dedupe; SSRF-hardened outbound client (DNS checks, redirect re-validation, caps); all PII off-chain in the chain design | Names/free-text addresses are **not** auto-redacted (only email/phone) — say so. UAE PDPL review + a data-protection note for the submission. Rotate any secrets that ever entered git history (see README). |
+| 8 | Submission assets | **Gap** | Demo storyboard exists as the E2E lifecycle (below); product screenshots possible from the portal | **No pitch deck, demo video, or summary report in repo.** **Action:** produce all three by the (December!) deadline — outline in §4. |
+| 9 | Eligibility & logistics | **Action needed** | Prototype/early-MVP stage fits entry rules; existing-business clause covers a new capability | Confirm: team ≤6 + named lead; English-only submission; Dubai trade-licence entity plan for the grant; finalists attend in Dubai (security clearance); costs borne by entrant. Youth category only if U21 lead confirmed at registration. |
+
+## 3. Hardening pass (5 Dec 2026) — what changed
+
+| Area | Before | After |
+|---|---|---|
+| Secrets at rest | `.env` (real SESSION_SECRET, RESEND_API_KEY, DEMO_OPERATOR_SECRET) and `db/custom.db` **tracked in git** | Both untracked (`git rm --cached`, files intact on disk); `.gitignore` hardened with `!.env.example`. ⚠️ History still contains them — **rotate all three secrets** before sharing/pushing this repo. |
+| Dependencies | 119 vulnerabilities (6 critical) incl. unused `next-auth`, `z-ai-web-dev-sdk`, `@mdxeditor/editor` | Unused deps removed; `zod` 4.3.5→4.6.7 (fixes oversized-collection memory exhaustion), `uuid` →11.1.1, `bun audit fix` within ranges → **17 remaining (0 critical; 10 high / 7 moderate, mostly major-version-bound transitives: sharp via Next, stream-json via jayson, ws via viem)**. Recorded, not force-upgraded. |
+| Request bodies | 10 staff routes used unbounded `request.json()` and threw ZodErrors as 500s | Shared bounded parser (`src/lib/integrations/guard.ts`): stream-capped reads, 413 oversize / 400 malformed / 422 schema. Inbound webhook body capped at 256KB before verification. |
+| Bug fix | Wallet routes required staff `chain.view` **and** a member account — unreachable for everyone | Members manage their own wallets; staff still need `chain.view` (`src/app/api/chain/wallets/route.ts`). |
+| Cookies | Malformed `%` escapes in a cookie threw URIError → 500s | Fall back to raw value; verification simply fails (`server-auth.ts`, tested). |
+| Headers | No CSP | Content-Security-Policy on all routes (self-only scripts/fonts/connect; `frame-ancestors 'none'`; HSTS in prod). `unsafe-inline` remains for script/style (Next bootstrap + pre-hydration theme script) — nonce middleware is the logged follow-up. |
+| Polish | Template package name; no sitemap; Radix dialog a11y warnings; E2E flaky under dev-compile load | Package renamed `tavyra` v1.0.0; `/sitemap.xml`; dialog `aria-describedby` default; E2E given a 180s budget + hydration wait. |
+
+**Verified after changes:** `tsc --noEmit` ✅ · `eslint` ✅ ·
+**148/148 vitest** ✅ · **Playwright lifecycle 2/2** ✅ · production build ✅ ·
+standalone smoke test (CSP/HSTS headers, `/sitemap.xml`, unauthenticated
+`/api/cases` → 401) ✅.
+
+Pre-existing strengths confirmed by audit (not changed): HMAC session auth
+with production secret enforcement, per-route RBAC + tenant scoping,
+idempotent case filing with transactional ref/sequence allocation,
+hash-chain verification endpoint, governed execution with approval holds,
+release gates that refuse mainnet publishing by default, and an unusually
+honest internal culture (e.g. `blockchain/MAINNET_RELEASE_REPORT.md`:
+"NOT RELEASED. No mainnet component is complete.").
+
+## 4. Submission plan (work backwards from December)
+
+**Demo video storyboard** (the E2E lifecycle, ~2 minutes):
+1. Landing → one-click tour (30s, no account needed).
+2. Sign up free → verify email → file a flood report containing an email +
+   phone number (real pipeline).
+3. Show the persisted case: redactions visible, risk score + reasons,
+   duplicate check, hash-chained SERA→ORIN→VERA events.
+4. Sign out/in on the same device (device resume) — case still there.
+5. Operator (demo identity): draft proposal → approve → execute → verify
+   resolution → "Verify event chain" passes. *State plainly: work-order
+   adapter is simulated; the governance path and state are real.*
+6. Close on impact numbers from the baseline study (#3 above), labelled
+   measured/estimated/proposed.
+
+**Pitch deck outline (10):** problem (current manual reporting, with interview
+evidence) → users → agent design (deterministic tools + human gate; why no
+LLM for resident PII) → live-system anatomy (Integration Fabric, hash chain)
+→ validation corpus results (labelled synthetic) → baseline-study field
+numbers → business model + Dubai plan → roadmap (Postgres scale-out, LLM-assist
+behind approval, Proof Relay testnet→mainnet) → team → funding use (grant:
+entity setup, pilots with UAE operators, audits).
+
+**Judge objections to pre-empt in the room:**
+- *"Isn't this just rules/workflow software?"* → The agent plans a multi-step
+  tool sequence per case, branches on risk/duplicates, halts for approval,
+  executes through governed connectors and learns from verified resolutions
+  (duplicate evidence + outcome record). Determinism is the safety story for
+  resident data; LLM-assist is roadmap, behind the same gate — not vapour.
+- *"Simulated execution / chain not live?"* → Correct, disclosed in the deck
+  and in `blockchain/MAINNET_RELEASE_REPORT.md`; the provenance chain that
+  judges can verify live today is the off-chain hash chain.
+- *"Who pays?"* → Institutional licences for operators who own the response
+  duty; residents free. Anchor-buyer pilots are the January motion.
+- *"Scale?"* → SQLite → Postgres is a Prisma provider change; rate limits →
+  shared store; both named, neither hidden.
+
+## 5. Bottom line
+
+TAVYRA meets the championship's **technical-functionality, originality and
+data-protection** bars today, and is a credible **Best Societal** entry.
+It does **not** yet meet the **customer-need evidence, measured field
+impact, business-model proof, or submission-asset** bars — those are
+December's work, and they are all achievable in the window if the baseline
+study and deck/video start now. The fastest de-risking move available:
+register immediately (resolving the Dec/Jan deadline ambiguity and the
+Youth-lead question), then run the baseline study while the deck is written.
+
+---
+
+## Addendum — maturity pass (same day, 5 Dec 2026)
+
+Acting on the "no prototype" directive, the partial/gap rows above were
+worked on the same day. What changed, honestly scoped:
+
+| Gap | Done in code/docs | Still genuinely open |
+|---|---|---|
+| Agent vs chatbot | Multilingual urgency lexicons (EN/FR/SW/AR — Arabic/French cases added to the labelled corpus, now 14/14); optional real GIS tool in intake (`gis.geocode` chained event, Nominatim, off by default, degrades gracefully); real work-order dispatch via signed webhook when `WORKORDER_DISPATCH_URL` is configured (post-transaction, SSRF-hardened, receipt-tracked; simulation remains the explicit fallback) | LLM reasoning — deliberately roadmap-only behind the approval gate; dispatch needs a receiving operator system to prove against |
+| Measurable impact | Live metrics end-to-end: `/api/analytics/summary` (stage/priority/category distributions, duplicate rate, median intake→execution/resolution) + pure summarizer with unit tests + Analytics portal "Live registry" band (demo data still labelled demo below it); expanded labelled corpus | **Field data does not exist yet** — protocol, thresholds and CSV templates are ready (`docs/FIELD_VALIDATION_PROTOCOL.md`); numbers must be collected, not written |
+| Business potential | `docs/BUSINESS_MODEL.md`: segments, pilot motion, Dubai-entity plan; pricing explicitly labelled *proposed, untested* | No customer, LOI or validated price — by definition unfixable in code |
+| Submission assets | Pitch deck generated (`submission/TAVYRA_Pitch_Deck.pptx`, 10 slides + speaker notes, via `scripts/build-pitch-deck.py`); demo video recorded (`submission/TAVYRA_Pitch_Demo.mp4`, 52s real lifecycle via `scripts/record-demo.mjs`); summary report + eligibility checklist (`submission/`) | Bracketed team/Dubai-entity fields to fill; field-study results to insert when measured |
+| Platform maturity | `/api/health` readiness probe; production `Dockerfile` + `.dockerignore`; `bun run db:backup` (timestamped, pruned, Prisma-relative-path aware — verified); wallet-linking bug fixed; bounded JSON bodies + CSP from the earlier pass | Dockerfile builds untested here (no Docker daemon in this environment); Postgres scale-out is a migration path, not yet executed; single-node rates remain |
+
+Verification after the maturity pass: see the session record (typecheck,
+lint, full vitest, E2E lifecycle, production build + smoke). The bottom line
+above stands with one amendment: the *artefacts* gap is closed; the
+*evidence* gap (field study) is now a scheduled December activity with
+templates ready — which is the correct order to work in.
+
+---
+
+## Addendum 2 — harden & polish pass (7 December 2026)
+
+**Verified gate after this pass:** `tsc --noEmit` ✅ · `eslint` ✅ ·
+**157/157 vitest** ✅ · production build ✅ · **48/48 Playwright** ✅
+(46 visual-regression + lifecycle + mobile navigation) · standalone production
+smoke: CSP/HSTS headers, `/sitemap.xml` 200, unauthenticated `/api/cases` 401,
+`/api/health` 200 `status: ok` against an absolute SQLite path ✅.
+
+| Area | Change |
+|---|---|
+| Script CSP | `script-src 'unsafe-inline'` removed. `src/proxy.ts` (Next 16's renamed middleware) issues a per-request nonce with `'strict-dynamic'`; the pre-hydration theme script in the root layout carries it via `x-nonce`. Inline styles keep `'unsafe-inline'` because Radix/design-system style attributes cannot carry nonces. Reading the nonce makes the shell dynamic per request — documented as the CSP trade-off in `docs/RENDERING_STRATEGY.md`. Production header verified on the standalone build. |
+| E2E reliability | The lifecycle test was failing on its 180s budget mid-execution, not on a product bug: timeouts raised (120s default, 300s lifecycle), a strict-mode locator fixed, and the session rate limiter given 10× headroom **in non-production only** (the 45+ demo sign-ins in the visual suite legitimately exceed the 30/15min production limit; production limits are unchanged). |
+| Visual regression | 44 baselines regenerated; live-case and WebGL regions masked so captures are deterministic; the suite skips on non-Windows platforms where Windows/Chromium baselines cannot match (font rasterization). |
+| Test flake | Integration setup retries `prisma db push` up to 3× after a transient TLS/engine failure was observed once (immediate rerun passed 157/157). |
+| Docs / hygiene | `bun test` → `bun run test` (Bun's own runner is not this project's Vitest suite); README CSP status updated; Playwright artifacts git-ignored; `docs/IP_POSITION.md` records a licence inventory verified from installed packages (ownership, repository licence and trademark remain founder decisions). |
+| Deployment | Redeployed 7 Dec 2026 (standalone Linux build on the VPS origin behind Cloudflare; the DB volume was copied to block storage and backed up first). `https://tavyra.aiazimara.com` now serves this build: `/api/health` 200 `status: ok`, nonce CSP present at the edge. |
+| Standalone note | With a relative `DATABASE_URL` (`file:../db/...`) the standalone server correctly reports `database: unreachable`; containers must pass an absolute path as the Dockerfile documents (`file:/data/tavyra.db`). Verified both ways. |
+
+What remains is not engineering: field-study numbers (protocol and templates
+ready), the canonical deployment URL, and the bracketed team/contact/entity
+fields in the submission pack.
+
