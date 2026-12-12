@@ -68,7 +68,8 @@ have shown a December 2026 vs January 2027 registration-close discrepancy.
 - [x] `bun run typecheck && bun run lint && bun run test` green (178 tests);
       production smoke on the live build 10 Dec 2026: `/` 200,
       `/sitemap.xml` 200, `/api/health` 200 `status: ok` version 1.1.0,
-      unauth `/api/cases` → 401. (`test:e2e` lifecycle: see audit addendum.)
+      unauth `/api/cases` → 401. (`test:e2e` lifecycle 2/2 passing,
+      verified 12 Dec 2026.)
 - [ ] Demo accounts rehearsed in **production mode** (institutional demo
       identities require `DEMO_OPERATOR_SECRET`; tour always works).
 - [x] Backup of the production database taken before redeploy

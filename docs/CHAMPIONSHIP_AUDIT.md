@@ -191,7 +191,9 @@ public edge: `/api/health` 200 `status: ok` version 1.1.0, `/` 200,
 dependency advisories 17 → 2, `@solana/web3.js` v3, CSPRNG batch IDs,
 non-root image, CORP headers) and submission-pack refresh (test counts
 178, pitch deck regenerated). Gates: `tsc` ✅ · `eslint` ✅ · 178/178
-vitest ✅ · production build ✅ (local and in-Docker).
+vitest ✅ · production build ✅ (local and in-Docker) · E2E lifecycle
+2/2 ✅ (12 Dec 2026 — the first attempt was interrupted by a host restart
+with no output; the clean rerun passed both specs).
 
 **Still open (not engineering):** registration + exact deadline/timezone on
 the participant platform; team roster / lead / contact fields (bracketed in
