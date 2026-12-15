@@ -46,19 +46,19 @@ export function escapeHtml(value: string): string {
 
 export function tavyraEmailShell(heading: string, body: string, actionLabel: string, actionUrl: string): string {
   return `<!doctype html>
-<html><body style="margin:0;background:#0B1320;color:#F7F8FA;font-family:Arial,sans-serif">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0B1320">
+<html><body style="margin:0;background:#07151C;color:#FCFDFB;font-family:Arial,sans-serif">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#07151C">
     <tr><td align="center" style="padding:32px 16px">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#101C2C;border:1px solid #26364A;border-radius:16px">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#0D2831;border:1px solid #183B43;border-radius:16px">
         <tr><td style="padding:28px">
-          <p style="margin:0;color:#13C8C3;font-size:13px;letter-spacing:3px;font-weight:bold">TAVYRA · AI AZIMARA</p>
+          <p style="margin:0;color:#27D5BF;font-size:13px;letter-spacing:3px;font-weight:bold">TAVYRA · AI AZIMARA</p>
           <h1 style="margin:20px 0 12px;font-size:26px;line-height:1.25">${escapeHtml(heading)}</h1>
-          <p style="margin:0;color:#B8C5D1;font-size:15px;line-height:1.6">${body}</p>
-          <p style="margin:28px 0"><a href="${escapeHtml(actionUrl)}" style="display:inline-block;background:#13C8C3;color:#07131A;text-decoration:none;font-weight:bold;font-size:15px;padding:13px 20px;border-radius:10px">${escapeHtml(actionLabel)}</a></p>
-          <p style="margin:0;color:#7E8A9A;font-size:12px;line-height:1.6">This secure link expires in 30 minutes. If you did not request it, ignore this email. Never share this link.</p>
+          <p style="margin:0;color:#F4F2EB;font-size:15px;line-height:1.6">${body}</p>
+          <p style="margin:28px 0"><a href="${escapeHtml(actionUrl)}" style="display:inline-block;background:#27D5BF;color:#07151C;text-decoration:none;font-weight:bold;font-size:15px;padding:13px 20px;border-radius:10px">${escapeHtml(actionLabel)}</a></p>
+          <p style="margin:0;color:#95A9B1;font-size:12px;line-height:1.6">This secure link expires in 30 minutes. If you did not request it, ignore this email. Never share this link.</p>
         </td></tr>
       </table>
-      <p style="margin:18px 0 0;color:#7E8A9A;font-size:11px">Intelligence in Motion. · TAVYRA by AI AZIMARA</p>
+      <p style="margin:18px 0 0;color:#95A9B1;font-size:11px">Intelligence in Motion. · TAVYRA by AI AZIMARA</p>
     </td></tr>
   </table>
 </body></html>`;

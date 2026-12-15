@@ -1,27 +1,42 @@
 import { NextResponse } from "next/server";
 import type { ZodError } from "zod";
-import { db } from "@/lib/db";
+import { db, memberSessionVersion } from "@/lib/db";
 import { can, findDemoAccount, type TavyraAccount, type TavyraPermission } from "@/lib/account-catalog";
-import { isSameOrigin, readSession, requestIp } from "@/lib/server-auth";
+import { isSameOrigin, readSessionChecked, requestIp } from "@/lib/server-auth";
 import { BodyLimitError, readLimitedText } from "@/lib/server-request";
+import { apiProblem, apiSuccess } from "@/lib/api-response";
 import { tenantForAccount } from "./index";
 
 /**
  * Shared request guard for Integration Fabric routes.
  * Staff-only: integrations.view for reads, integrations.manage for writes.
+ *
+ * `ok`/`deny` delegate to the standard envelope (PRD §10): payloads keep
+ * their existing shape and gain `meta`; errors keep `{error}` and gain the
+ * RFC-9457 `problem`. Every guard-protected route is covered by this one
+ * change — no route files needed touching.
  */
 
 export function deny(status = 403, error = "Forbidden") {
-  return NextResponse.json({ error }, { status, headers: { "Cache-Control": "private, no-store" } });
+  return apiProblem(status, error);
 }
 
-export function ok<T>(payload: T, status = 200) {
-  return NextResponse.json(payload, { status, headers: { "Cache-Control": "private, no-store" } });
+export function ok<T extends Record<string, unknown>>(payload: T, status = 200) {
+  // Legacy call sites return errors as ok({ error }, 4xx). Route those
+  // through the problem contract so every error response is RFC-9457-shaped.
+  // Status governs: a 200 payload like {valid:false, error} is a result,
+  // not a request failure, and keeps its shape (plus `meta`).
+  const errorText = typeof payload.error === "string" ? payload.error : null;
+  if (status >= 400) {
+    return apiProblem(status, errorText ?? "The request could not be completed.");
+  }
+  return apiSuccess(payload, status);
 }
+
 
 export async function staffAccount(request: Request): Promise<TavyraAccount | null> {
   if (!isSameOrigin(request)) return null;
-  const session = readSession(request);
+  const session = await readSessionChecked(request, memberSessionVersion);
   if (!session) return null;
   const demo = findDemoAccount(session.accountId);
   if (demo && demo.role === session.role) return demo;

@@ -33,7 +33,7 @@ function siteOrigin(request: Request): string {
 }
 
 export async function GET(request: Request) {
-  if (!consumeRateLimit(`email-verify:${requestIp(request)}`, 30, 15 * 60 * 1000)) {
+  if (!await consumeRateLimit(`email-verify:${requestIp(request)}`, 30, 15 * 60 * 1000)) {
     return NextResponse.redirect(`${siteOrigin(request)}/?email_error=rate_limit#/auth`);
   }
   const url = new URL(request.url);

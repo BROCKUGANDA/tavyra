@@ -1,14 +1,17 @@
 import { randomUUID } from "node:crypto";
-import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { db, memberSessionVersion } from "@/lib/db";
 import { can, findDemoAccount, type TavyraAccount } from "@/lib/account-catalog";
 import { runIntakeAgent } from "@/lib/agent-pipeline";
-import { isSameOrigin, readSession, requestIp } from "@/lib/server-auth";
+import { isSameOrigin, readSessionChecked, requestIp } from "@/lib/server-auth";
 import { chainEvents } from "@/lib/case-events";
 import { consumeRateLimit } from "@/lib/server-rate-limit";
 import { BodyLimitError, readLimitedText } from "@/lib/server-request";
+import { apiProblem, apiSuccess } from "@/lib/api-response";
+import { newWorkflowContext, startRun, recordStep, finishRun } from "@/lib/agents/run-recorder";
+import { resolveLlmProvider, LlmUnavailableError } from "@/lib/agents/llm-provider";
+import { isUsableAssist } from "@/lib/agents/contracts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -93,8 +96,13 @@ function serialize(caseRecord: CaseRecord): CasePayload {
   };
 }
 
-function respond(payload: unknown, status = 200, headers: Record<string, string> = {}) {
-  return NextResponse.json(payload, { status, headers: { "Cache-Control": "private, no-store", ...headers } });
+/** Standard envelope (PRD §10): success payloads gain `meta`; errors gain an RFC-9457 `problem`. */
+function respond(payload: Record<string, unknown>, status = 200, headers: Record<string, string> = {}) {
+  if (status >= 400) {
+    const detail = typeof payload.error === "string" ? payload.error : "The request could not be completed.";
+    return apiProblem(status, detail, { headers });
+  }
+  return apiSuccess(payload, status, headers);
 }
 
 const caseInputSchema = z.object({
@@ -105,6 +113,7 @@ const caseInputSchema = z.object({
   description: z.string().trim().max(4000).optional().default(""),
   privacyProtected: z.boolean().default(true),
 }).strict();
+
 
 async function accountForSession(accountId: string, role: TavyraAccount["role"]): Promise<TavyraAccount | null> {
   const demo = findDemoAccount(accountId);
@@ -146,21 +155,27 @@ class RequestError extends Error {
 }
 
 export async function GET(request: Request) {
-  const session = readSession(request);
+  const session = await readSessionChecked(request, memberSessionVersion);
   if (!session) return respond({ error: "Sign in to open the case registry." }, 401);
   if (!can(session.role, "cases.view")) return respond({ error: "Your role does not include case access." }, 403);
-  if (!consumeRateLimit(`cases:read:${session.accountId}`, 120, 60 * 1000)) {
+  if (!await consumeRateLimit(`cases:read:${session.accountId}`, 120, 60 * 1000)) {
     return respond({ error: "Too many registry requests — try again shortly." }, 429);
   }
 
   try {
+    const params = new URL(request.url).searchParams;
+    const limit = Math.min(100, Math.max(1, Number(params.get("limit") ?? "100") || 100));
+    const cursor = params.get("cursor") ?? undefined;
     const rows = await db.case.findMany({
       where: { ownerId: session.accountId },
-      orderBy: { createdAt: "desc" },
-      take: 100,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: limit + 1,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true },
     });
-    return respond({ cases: rows.map(serialize) });
+    const page = rows.slice(0, limit);
+    const nextCursor = rows.length > limit ? page.at(-1)?.id ?? null : null;
+    return respond({ cases: page.map(serialize), pagination: { limit, nextCursor } });
   } catch (error) {
     console.error("[api/cases] GET failed", { code: error instanceof Error ? error.name : "UnknownError" });
     return respond({ error: "The case registry is unavailable — try again shortly." }, 500);
@@ -169,12 +184,12 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return respond({ error: "Cross-origin submissions are not allowed." }, 403);
-  const session = readSession(request);
+  const session = await readSessionChecked(request, memberSessionVersion);
   if (!session) return respond({ error: "Sign in to file a signal." }, 401);
   if (!can(session.role, "intake.submit")) return respond({ error: "Your role does not include signal intake." }, 403);
   if (
-    !consumeRateLimit(`cases:write:${session.accountId}`, 20, 10 * 60 * 1000) ||
-    !consumeRateLimit(`cases:write-ip:${requestIp(request)}`, 60, 10 * 60 * 1000)
+    !await consumeRateLimit(`cases:write:${session.accountId}`, 20, 10 * 60 * 1000) ||
+    !await consumeRateLimit(`cases:write-ip:${requestIp(request)}`, 60, 10 * 60 * 1000)
   ) {
     return respond({ error: "Submission limit reached — wait 10 minutes and try again." }, 429, { "Retry-After": "600" });
   }
@@ -211,7 +226,55 @@ export async function POST(request: Request) {
     });
     if (replay) return respond({ case: serialize(replay) });
 
+    // Phase 3: persisted agent run (SERA). Recording is best-effort — the
+    // deterministic pipeline below stays authoritative and unchanged.
+    const llm = resolveLlmProvider();
+    const runCtx = newWorkflowContext("SERA", "tavyra-default");
+    await startRun(runCtx, llm);
+    await recordStep(runCtx, "INTAKE_RECEIVED", { status: "SUCCEEDED", summary: `Signal received via ${parsed.data.channel}` });
+
     const agent = runIntakeAgent({ ...parsed.data, privacyProtected: parsed.data.privacyProtected });
+    await recordStep(runCtx, "NORMALIZATION", {
+      status: "SUCCEEDED",
+      summary: `${agent.normalizedChanges} field(s) normalized; ${agent.redactions} personal value(s) redacted`,
+    });
+
+    // Optional LLM clarification assist (only when a provider is configured):
+    // drafts follow-up questions for missing fields. Abstention/failure falls
+    // back silently to the deterministic path — never blocks intake.
+    let clarificationQuestions: string[] = [];
+    if (llm.configured) {
+      try {
+        const assist = await llm.interpret(
+          "clarification",
+          `${agent.title}\n${agent.description}\nLocation: ${agent.location}`,
+          `Known fields — title, category (${agent.category}), channel (${agent.channel}); location ${agent.location === "Not specified" ? "missing" : "provided"}.`,
+        );
+        if (isUsableAssist(assist.assist)) {
+          clarificationQuestions = assist.assist.questions ?? [];
+          await recordStep(runCtx, "LANGUAGE_AND_CONTEXT", {
+            status: "SUCCEEDED",
+            summary: "LLM clarification questions drafted",
+            confidence: assist.assist.confidence,
+            llm: assist,
+          });
+        } else {
+          await recordStep(runCtx, "LANGUAGE_AND_CONTEXT", {
+            status: "SUCCEEDED",
+            summary: "LLM assist abstained — deterministic path used",
+            abstained: true,
+            confidence: assist.assist.confidence,
+            llm: assist,
+          });
+        }
+      } catch (error) {
+        await recordStep(runCtx, "LANGUAGE_AND_CONTEXT", {
+          status: "FAILED",
+          summary: "LLM assist unavailable — deterministic path used",
+          errorDetail: error instanceof LlmUnavailableError ? error.message : "provider error",
+        });
+      }
+    }
     const recent = await db.case.findMany({
       where: { ownerId: session.accountId, category: agent.category },
       orderBy: { createdAt: "desc" },
@@ -249,7 +312,7 @@ export async function POST(request: Request) {
       const caseId = randomUUID();
       await tx.member.upsert({
         where: { id: owner.id },
-        create: { id: owner.id, name: owner.name, email: owner.email, org: owner.org || null },
+        create: { id: owner.id, name: owner.name, email: owner.email, org: owner.org || null, tenantId: "tavyra-default" },
         update: { name: owner.name, org: owner.org || null },
       });
 
@@ -258,6 +321,7 @@ export async function POST(request: Request) {
         create: {
           id: caseId,
           ref: `TAV-PENDING-${caseId}`,
+          tenantId: "tavyra-default",
           ownerId: owner.id,
           title: agent.title,
           category: agent.category,
@@ -326,7 +390,26 @@ export async function POST(request: Request) {
       });
     });
 
-    return respond({ case: serialize(created) }, 201);
+    // Link the run to the created case and finish the SERA stages.
+    runCtx.caseId = created.id;
+    runCtx.caseRef = created.ref;
+    await db.agentRun.update({ where: { id: runCtx.runId }, data: { caseId: created.id, caseRef: created.ref } }).catch(() => undefined);
+    await recordStep(runCtx, "INCIDENT_CLASSIFICATION", {
+      status: "SUCCEEDED",
+      summary: `Priority ${agent.priority}; risk ${agent.riskScore}/100${agent.reasons.length ? `; signals: ${agent.reasons.join(", ")}` : ""}`,
+    });
+    await recordStep(runCtx, "EVIDENCE_ASSESSMENT", {
+      status: "SUCCEEDED",
+      summary: duplicate ? `Potential duplicate ${duplicate.ref} queued for human evidence review` : "No duplicate in latest 100 owner records",
+    });
+    await finishRun(runCtx, { status: "SUCCEEDED" });
+
+    return respond(
+      clarificationQuestions.length
+        ? { case: serialize(created), clarificationQuestions }
+        : { case: serialize(created) },
+      201,
+    );
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       const replay = await db.case.findFirst({

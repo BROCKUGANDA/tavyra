@@ -3,17 +3,34 @@ import { PrismaClient } from "@prisma/client";
 
 const BASE = process.env.TAVYRA_BASE_URL ?? "http://localhost:3317";
 const db = new PrismaClient();
+
+/**
+ * Real App Router paths (Phase 4/8). The old hash URLs still redirect via
+ * LegacyHashRedirect, but the suite now drives the canonical routes —
+ * exactly what a first-time visitor experiences.
+ */
+const ROUTES = {
+  landing: "/",
+  auth: "/auth",
+  signup: "/signup",
+  dashboard: "/app/overview",
+  account: "/app/account",
+  intake: "/app/intake",
+  cases: "/app/cases",
+  operations: "/app/operations",
+} as const;
+
 async function signOut(page: Page) {
-  await page.goto(`${BASE}/#/account`);
+  await page.goto(`${BASE}${ROUTES.account}`);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await page.waitForURL(/#\/landing/);
+  await page.waitForURL(`${BASE}/`);
 }
 
 async function chooseIdentity(page: Page, name: RegExp, firstName: string) {
-  await page.goto(`${BASE}/#/auth`);
+  await page.goto(`${BASE}${ROUTES.auth}`);
   await page.getByRole("radio", { name }).click();
   await page.getByRole("button", { name: new RegExp(`Begin session as ${firstName}`) }).click();
-  await page.waitForURL(/#\/dashboard/);
+  await page.waitForURL(`${BASE}${ROUTES.dashboard}`);
 }
 
 test("private intake persists and completes the governed operator lifecycle", async ({ page }) => {
@@ -26,22 +43,21 @@ test("private intake persists and completes the governed operator lifecycle", as
 
   const displayName = `Test Contributor ${Date.now()}`;
   const email = `contributor-${Date.now()}@securevoiceai.me`;
-  await page.goto(`${BASE}/#/signup`);
+  await page.goto(`${BASE}${ROUTES.signup}`);
   await page.getByLabel("Display name").fill(displayName);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Organization (optional)").fill("Test community group");
   await page.getByRole("button", { name: "Create account & open the workspace" }).click();
-  await page.waitForURL(/#\/dashboard/);
+  await page.waitForURL(`${BASE}${ROUTES.dashboard}`);
   await db.member.update({ where: { email }, data: { emailVerifiedAt: new Date() } });
   await page.reload();
-  await page.waitForURL(/#\/dashboard/);
-  // waitForURL matches the moment the hash appears — the app may still be
-  // hydrating, and a hash navigation issued during load is overwritten when
-  // the load commits. Wait until the restored workspace is actually on
-  // screen (hydrated, session ready) before navigating again.
+  await page.waitForURL(`${BASE}${ROUTES.dashboard}`);
+  // Wait until the restored workspace is actually on screen (hydrated,
+  // session ready) before navigating again — a navigation issued during
+  // load can be overwritten when the load commits.
   await expect(page.getByRole("heading", { name: "Contributor overview" })).toBeVisible();
 
-  await page.goto(`${BASE}/#/intake`);
+  await page.goto(`${BASE}${ROUTES.intake}`);
   await page.getByLabel("Title").fill("Flooded access road after overnight storm");
   await page.getByLabel("Location").fill("Test district");
   await page.getByLabel("What is happening?").fill("Water covers the only access road. Contact test@example.org or +256700000000.");
@@ -52,20 +68,20 @@ test("private intake persists and completes the governed operator lifecycle", as
   const ref = filedText?.match(/TAV-2026-\d+/)?.[0];
   expect(ref).toBeTruthy();
 
-  await page.goto(`${BASE}/#/cases`);
+  await page.goto(`${BASE}${ROUTES.cases}`);
   await page.getByRole("radio", { name: "My cases" }).click();
   await expect(page.getByText(ref!, { exact: false }).first()).toBeVisible();
   await expect(page.getByText(/email redacted/).first()).toBeVisible();
 
   await signOut(page);
   await chooseIdentity(page, new RegExp(displayName), "Test");
-  await page.goto(`${BASE}/#/cases`);
+  await page.goto(`${BASE}${ROUTES.cases}`);
   await page.getByRole("radio", { name: "My cases" }).click();
   await expect(page.getByText(ref!, { exact: false }).first()).toBeVisible();
 
   await signOut(page);
   await chooseIdentity(page, /David Ssemakula/, "David");
-  await page.goto(`${BASE}/#/operations`);
+  await page.goto(`${BASE}${ROUTES.operations}`);
   await page.getByRole("row", { name: new RegExp(ref!) }).click();
   await page.getByRole("button", { name: "Draft response proposal" }).click();
   await expect(page.getByText("Awaiting approval", { exact: true }).first()).toBeVisible();

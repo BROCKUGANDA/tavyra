@@ -91,7 +91,7 @@ describe("webhook gateway", () => {
   it("rate limits unauthenticated webhook ingress before reading request bodies", async () => {
     const { POST } = await import("@/app/api/webhooks/inbound/[endpointId]/route");
     const { clearRateLimits } = await import("@/lib/server-rate-limit");
-    clearRateLimits();
+    await clearRateLimits();
     let response: Response | undefined;
     for (let attempt = 0; attempt <= 300; attempt += 1) {
       response = await POST(new Request("http://localhost/api/webhooks/inbound/missing-endpoint", {

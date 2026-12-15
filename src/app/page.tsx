@@ -1,16 +1,11 @@
-import { ThemeProvider } from "@/ds/theme";
-import { ToastProvider } from "@/ds/overlays";
-import { SessionProvider } from "@/lib/rbac";
-import { Portal } from "@/portal/portal";
+import { Providers } from "@/portal/providers";
+import { LandingPage } from "@/portal/landing-page";
 
+/** Public landing (Phase 4): real `/` route with providers + palette. */
 export default function Home() {
   return (
-    <ThemeProvider>
-      <ToastProvider>
-        <SessionProvider>
-          <Portal />
-        </SessionProvider>
-      </ToastProvider>
-    </ThemeProvider>
+    <Providers>
+      <LandingPage />
+    </Providers>
   );
 }

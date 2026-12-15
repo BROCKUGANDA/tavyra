@@ -7,6 +7,11 @@ vi.mock("@/lib/db", () => ({
     caseEvent: { findMany: vi.fn() },
     member: { findUnique: vi.fn() },
   },
+  // Checked-session lookup (Phase 8): demo/member tokens at v1 pass when
+  // this returns null (no DB row) — matches pre-revocation behaviour.
+  memberSessionVersion: vi.fn(async () => null),
+  DEFAULT_TENANT_ID: "tavyra-default",
+  withTenant: vi.fn(),
 }));
 
 import { db } from "@/lib/db";

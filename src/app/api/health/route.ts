@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { chainEnv, publishingGates } from "@/lib/chain/config";
+import { API_SCHEMA_VERSION, newRequestContext } from "@/lib/api-response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,6 +35,7 @@ export async function GET() {
     chainPublishingEnabled = false;
   }
 
+  const ctx = newRequestContext();
   return NextResponse.json(
     {
       status: databaseOk ? "ok" : "degraded",
@@ -42,6 +44,8 @@ export async function GET() {
       database: databaseOk ? "ok" : "unreachable",
       chainPublishingEnabled,
       timestamp: new Date().toISOString(),
+      // Envelope meta (additive — orchestrator consumers ignore unknown keys).
+      meta: { request_id: ctx.requestId, trace_id: ctx.traceId, schema_version: API_SCHEMA_VERSION },
     },
     {
       status: databaseOk ? 200 : 503,

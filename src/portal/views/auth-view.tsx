@@ -54,9 +54,6 @@ export function AuthView({
   const [accessCode, setAccessCode] = useState("");
   const errorRef = useRef<HTMLParagraphElement | null>(null);
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [org, setOrg] = useState("");
   const [recoveryEmail, setRecoveryEmail] = useState("");
   const [recoveryPending, setRecoveryPending] = useState(false);
   const [recoveryMessage, setRecoveryMessage] = useState<string | null>(null);
@@ -97,12 +94,20 @@ export function AuthView({
     }
   };
 
-  const create = async () => {
+  // Uncontrolled signup form (Phase 8): values are read from FormData at
+  // submit time, so typing before hydration completes is never lost and
+  // the button is never disabled-confusing. Native `required`/type=email
+  // plus server Zod validation remain the correctness gates.
+  const create = async (formData: FormData) => {
     setError(null);
     setPending(true);
     try {
       haptic("criticalConfirmation");
-      await signUp({ name, email, org });
+      await signUp({
+        name: String(formData.get("name") ?? ""),
+        email: String(formData.get("email") ?? ""),
+        org: String(formData.get("organization") ?? ""),
+      });
       onNavigate(returnTo ?? "dashboard");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not create the account.");
@@ -216,7 +221,7 @@ export function AuthView({
           />
 
           {mode === "signup" ? (
-            <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void create(); }}>
+            <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void create(new FormData(event.currentTarget)); }}>
               <div className="flex flex-col gap-1">
                 <p className="tvy-h4 text-ink">Create your free Contributor account</p>
                 <p className="tvy-body-s text-ink-2">
@@ -226,20 +231,20 @@ export function AuthView({
               </div>
 
               <TvField label="Display name" htmlFor="tvy-su-name">
-                <TvInput id="tvy-su-name" name="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Juma Nakato" autoComplete="name" maxLength={80} required />
+                <TvInput id="tvy-su-name" name="name" placeholder="e.g. Juma Nakato" autoComplete="name" maxLength={80} required />
               </TvField>
               <TvField label="Email" htmlFor="tvy-su-email" hint="A verification link is sent immediately">
-                <TvInput id="tvy-su-email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.org" autoComplete="email" spellCheck={false} maxLength={160} required />
+                <TvInput id="tvy-su-email" name="email" type="email" placeholder="you@example.org" autoComplete="email" spellCheck={false} maxLength={160} required />
               </TvField>
               <TvField label="Organization (optional)" htmlFor="tvy-su-org">
-                <TvInput id="tvy-su-org" name="organization" value={org} onChange={(e) => setOrg(e.target.value)} placeholder="Community group, ward office, employer…" autoComplete="organization" maxLength={120} />
+                <TvInput id="tvy-su-org" name="organization" placeholder="Community group, ward office, employer…" autoComplete="organization" maxLength={120} />
               </TvField>
 
               {error && (
                 <p ref={errorRef} tabIndex={-1} role="alert" className="text-[12.5px] font-medium text-crit">{error}</p>
               )}
 
-              <TvButton type="submit" variant="primary" size="lg" iconEnd="nav-route" loading={pending} disabled={pending || name.trim().length < 2 || email.trim().length < 5}>
+              <TvButton type="submit" variant="primary" size="lg" iconEnd="nav-route" loading={pending} disabled={pending}>
                 {pending ? "Creating your account…" : "Create account & open the workspace"}
               </TvButton>
 

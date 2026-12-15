@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { Sora, Inter, IBM_Plex_Mono } from "next/font/google";
+import { LegacyHashRedirect } from "@/portal/legacy-hash-redirect";
 import "./globals.css";
 
 /**
@@ -107,7 +108,10 @@ export default async function RootLayout({
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeInit }} />
       </head>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <LegacyHashRedirect />
+        {children}
+      </body>
     </html>
   );
 }

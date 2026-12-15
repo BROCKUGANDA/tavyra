@@ -8,6 +8,10 @@ vi.mock("@/lib/db", () => ({
       findFirst: vi.fn(),
     },
   },
+  // Checked-session lookup (Phase 8): null = no DB row = demo/member v1 pass.
+  memberSessionVersion: vi.fn(async () => null),
+  DEFAULT_TENANT_ID: "tavyra-default",
+  withTenant: vi.fn(),
 }));
 
 import { db } from "@/lib/db";

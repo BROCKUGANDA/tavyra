@@ -1,12 +1,12 @@
 import { createHmac } from "node:crypto";
-import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { db, memberSessionVersion } from "@/lib/db";
 import { can } from "@/lib/account-catalog";
 import { appendChainedEvent, verifyEventChain, type EventDraft } from "@/lib/case-events";
-import { isSameOrigin, readSession } from "@/lib/server-auth";
+import { isSameOrigin, readSessionChecked } from "@/lib/server-auth";
 import { consumeRateLimit } from "@/lib/server-rate-limit";
+import { apiProblem, apiSuccess } from "@/lib/api-response";
 import { BodyLimitError, readLimitedText } from "@/lib/server-request";
 import { readCappedText, safeFetch } from "@/lib/integrations/http-client";
 
@@ -23,6 +23,7 @@ const actionSchema = z.discriminatedUnion("action", [
 
 type RouteContext = { params: Promise<{ id: string }> };
 
+
 async function loadCase(id: string) {
   return db.case.findUnique({
     where: { id },
@@ -31,70 +32,70 @@ async function loadCase(id: string) {
 }
 
 export async function GET(request: Request, context: RouteContext) {
-  const session = readSession(request);
-  if (!session) return NextResponse.json({ error: "Sign in to verify this case." }, { status: 401 });
-  if (!consumeRateLimit(`operations:verify:${session.accountId}`, 120, 60 * 1000)) {
-    return NextResponse.json({ error: "Too many verification requests — try again shortly." }, { status: 429 });
+  const session = await readSessionChecked(request, memberSessionVersion);
+  if (!session) return apiProblem(401, "Sign in to verify this case.");
+  if (!await consumeRateLimit(`operations:verify:${session.accountId}`, 120, 60 * 1000)) {
+    return apiProblem(429, "Too many verification requests — try again shortly.");
   }
   const { id } = await context.params;
   const caseRecord = await db.case.findUnique({
     where: { id },
     include: { events: { orderBy: { sequence: "asc" } } },
   });
-  if (!caseRecord) return NextResponse.json({ error: "Case not found." }, { status: 404 });
+  if (!caseRecord) return apiProblem(404, "Case not found.");
   const operator = can(session.role, "ops.view");
   if (!operator && (caseRecord.ownerId !== session.accountId || !can(session.role, "cases.view"))) {
-    return NextResponse.json({ error: "You do not have access to this case." }, { status: 403 });
+    return apiProblem(403, "You do not have access to this case.");
   }
   const result = verifyEventChain(caseRecord.events);
   const latestHash = caseRecord.events.at(-1)?.hash ?? null;
   const valid = result.valid && caseRecord.events.length === caseRecord.eventCount && latestHash === caseRecord.latestEventHash;
-  return NextResponse.json({
+  return apiSuccess({
     caseId: caseRecord.id,
     valid,
     brokenSequence: result.brokenSequence,
     eventCount: caseRecord.events.length,
     expectedEventCount: caseRecord.eventCount,
     latestHash,
-  }, { headers: { "Cache-Control": "private, no-store" } });
+  });
 }
 
 export async function POST(request: Request, context: RouteContext) {
-  if (!isSameOrigin(request)) return NextResponse.json({ error: "Cross-origin actions are not allowed." }, { status: 403 });
-  const session = readSession(request);
-  if (!session) return NextResponse.json({ error: "Sign in to act on this case." }, { status: 401 });
-  if (!can(session.role, "ops.view")) return NextResponse.json({ error: "Your role does not include operations access." }, { status: 403 });
+  if (!isSameOrigin(request)) return apiProblem(403, "Cross-origin actions are not allowed.");
+  const session = await readSessionChecked(request, memberSessionVersion);
+  if (!session) return apiProblem(401, "Sign in to act on this case.");
+  if (!can(session.role, "ops.view")) return apiProblem(403, "Your role does not include operations access.");
 
   const { id } = await context.params;
   const action = request.headers.get("content-type")?.split(";")[0]?.trim();
-  if (action !== "application/json") return NextResponse.json({ error: "Expected application/json." }, { status: 415 });
+  if (action !== "application/json") return apiProblem(415, "Expected application/json.");
   let text: string;
   try {
     text = await readLimitedText(request, 16_384);
   } catch (error) {
-    if (error instanceof BodyLimitError) return NextResponse.json({ error: error.message }, { status: 413 });
-    return NextResponse.json({ error: "The request body could not be read." }, { status: 400 });
+    if (error instanceof BodyLimitError) return apiProblem(413, error.message);
+    return apiProblem(400, "The request body could not be read.");
   }
 
   let raw: unknown;
   try {
     raw = JSON.parse(text) as unknown;
   } catch {
-    return NextResponse.json({ error: "Malformed JSON request." }, { status: 400 });
+    return apiProblem(400, "Malformed JSON request.");
   }
   const parsed = actionSchema.safeParse(raw);
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid action." }, { status: 422 });
+  if (!parsed.success) return apiProblem(422, parsed.error.issues[0]?.message ?? "Invalid action.");
   if (parsed.data.action !== "propose" && !can(session.role, "ops.approve")) {
-    return NextResponse.json({ error: "Your role does not include consequential approvals." }, { status: 403 });
+    return apiProblem(403, "Your role does not include consequential approvals.");
   }
-  if (!consumeRateLimit(`operations:action:${session.accountId}`, 60, 10 * 60 * 1000)) {
-    return NextResponse.json({ error: "Action limit reached — wait 10 minutes and try again." }, { status: 429 });
+  if (!await consumeRateLimit(`operations:action:${session.accountId}`, 60, 10 * 60 * 1000)) {
+    return apiProblem(429, "Action limit reached — wait 10 minutes and try again.");
   }
 
   try {
     const existing = await loadCase(id);
-    if (!existing) return NextResponse.json({ error: "Case not found." }, { status: 404 });
-    if (parsed.data.action === "execute" && existing.receipt) return NextResponse.json({ case: existing });
+    if (!existing) return apiProblem(404, "Case not found.");
+    if (parsed.data.action === "execute" && existing.receipt) return apiSuccess({ case: existing });
 
     const updated = await db.$transaction(async (tx) => {
       const caseRecord = await tx.case.findUnique({
@@ -253,16 +254,16 @@ export async function POST(request: Request, context: RouteContext) {
         },
       }).catch(() => undefined);
       const refreshed = await loadCase(id);
-      return NextResponse.json({ case: refreshed ?? updated }, { headers: { "Cache-Control": "private, no-store" } });
+      return apiSuccess({ case: refreshed ?? updated });
     }
 
-    return NextResponse.json({ case: updated }, { headers: { "Cache-Control": "private, no-store" } });
+    return apiSuccess({ case: updated });
   } catch (error) {
-    if (error instanceof Error && error.message === "CASE_NOT_FOUND") return NextResponse.json({ error: "Case not found." }, { status: 404 });
+    if (error instanceof Error && error.message === "CASE_NOT_FOUND") return apiProblem(404, "Case not found.");
     if (error instanceof Error && error.message === "INVALID_TRANSITION") {
-      return NextResponse.json({ error: "This action is not valid for the case's current stage." }, { status: 409 });
+      return apiProblem(409, "This action is not valid for the case's current stage.");
     }
     console.error("[api/operations/action] failed", { code: error instanceof Error ? error.name : "UnknownError" });
-    return NextResponse.json({ error: "The action could not be completed — refresh the case and try again." }, { status: 500 });
+    return apiProblem(500, "The action could not be completed — refresh the case and try again.");
   }
 }

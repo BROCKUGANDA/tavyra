@@ -16,6 +16,7 @@ export function Relay3DView() {
   const { motionEnabled } = useTavyraPrefs();
   const { quality: deviceQuality, reason } = useRelayQuality();
   const [quality, setQuality] = useState<"high" | "low">(deviceQuality);
+  const [qualityNote, setQualityNote] = useState<string | null>(null);
   const [selected, setSelected] = useState<RelayNode | null>(null);
 
   return (
@@ -30,7 +31,7 @@ export function Relay3DView() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <TvBadge tone="warning">{DEMO_DATA_LABEL}</TvBadge>
-            <TvBadge tone="neutral">device tier: {quality} — {reason}</TvBadge>
+            <TvBadge tone="neutral">device tier: {quality} — {qualityNote ?? reason}</TvBadge>
           </div>
           <TvSegmented
             label="Render quality"
@@ -48,6 +49,10 @@ export function Relay3DView() {
             onSelect={setSelected}
             selectedId={selected?.id}
             height={420}
+            onQualityChange={(effective, why) => {
+              setQuality(effective);
+              setQualityNote(why);
+            }}
           />
           <AnimatePresence>
             {selected && (
@@ -87,6 +92,7 @@ export function Relay3DView() {
           <ul className="flex flex-col gap-2 text-[13px] text-ink-2">
             <li>· WebGL loss → static fallback + context-restored recovery.</li>
             <li>· Low-memory / low-power devices → low tier: fewer arcs, capped pixel ratio, smaller geometry.</li>
+            <li>· Sustained slow frames (&gt;33ms mean) → automatic one-way downgrade to low tier, announced in the badge.</li>
             <li>· Reduced motion → static composed frame; no rotation, no flow.</li>
             <li>· Hidden tab → render loop pauses (visibility check in every useFrame).</li>
             <li>· Keyboard: dataset table below is the accessible alternative to node inspection.</li>

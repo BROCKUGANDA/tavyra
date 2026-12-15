@@ -13,6 +13,8 @@ export interface SignedSession {
   tier: TavyraTier;
   issuedAt: number;
   expiresAt: number;
+  /** Revocation epoch (Member.sessionVersion). Tokens issued before a bump are dead. */
+  sessionVersion: number;
 }
 
 interface SessionPayload {
@@ -21,6 +23,8 @@ interface SessionPayload {
   tier: TavyraTier;
   issuedAt: number;
   expiresAt: number;
+  /** Optional on the wire for pre-Phase-2 tokens; defaults to 1 when absent. */
+  sv?: number;
 }
 
 function sessionSecret(): string {
@@ -36,7 +40,12 @@ function signature(payload: string): string {
   return createHmac("sha256", sessionSecret()).update(payload).digest("base64url");
 }
 
-export function createSessionToken(accountId: string, role: TavyraRole, ttlSeconds: number): string {
+export function createSessionToken(
+  accountId: string,
+  role: TavyraRole,
+  ttlSeconds: number,
+  sessionVersion = 1,
+): string {
   const issuedAt = Date.now();
   const payload: SessionPayload = {
     accountId,
@@ -44,6 +53,7 @@ export function createSessionToken(accountId: string, role: TavyraRole, ttlSecon
     tier: ROLE_META[role].tier,
     issuedAt,
     expiresAt: issuedAt + ttlSeconds * 1000,
+    sv: sessionVersion,
   };
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   return `${encoded}.${signature(encoded)}`;
@@ -70,11 +80,12 @@ export function verifySessionToken(token: string | undefined | null): SignedSess
       typeof payload.issuedAt !== "number" ||
       typeof payload.expiresAt !== "number" ||
       payload.expiresAt <= Date.now() ||
-      ROLE_META[payload.role as TavyraRole].tier !== payload.tier
+      ROLE_META[payload.role as TavyraRole].tier !== payload.tier ||
+      (payload.sv !== undefined && (!Number.isInteger(payload.sv) || payload.sv < 1))
     ) {
       return null;
     }
-    return payload as SignedSession;
+    return { ...(payload as SessionPayload), sessionVersion: payload.sv ?? 1 } as SignedSession;
   } catch {
     return null;
   }
@@ -100,6 +111,28 @@ function requestCookies(request: Request): Map<string, string> {
 
 export function readSession(request: Request): SignedSession | null {
   return verifySessionToken(requestCookies(request).get(SESSION_COOKIE));
+}
+
+/**
+ * DB-checked session read (Phase 2/8 F4 closure).
+ *
+ * `readSession` verifies the HMAC only. This variant additionally compares
+ * the token's sessionVersion against Member.sessionVersion, so bumping the
+ * column (sign-out-everywhere, compromise response) immediately invalidates
+ * every outstanding token for that member. Demo/tour identities have no DB
+ * row and always pass at version 1. The lookup is injected to keep this
+ * module free of the Prisma import cycle (db.ts imports nothing from here,
+ * but route modules benefit from a pure signature for tests).
+ */
+export async function readSessionChecked(
+  request: Request,
+  lookupSessionVersion: (accountId: string) => Promise<number | null>,
+): Promise<SignedSession | null> {
+  const session = readSession(request);
+  if (!session) return null;
+  const current = await lookupSessionVersion(session.accountId);
+  if (current === null) return session; // demo/tour identity — no DB row
+  return current === session.sessionVersion ? session : null;
 }
 
 export function readDeviceResumeSecret(request: Request): string | null {

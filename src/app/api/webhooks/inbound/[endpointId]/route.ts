@@ -4,6 +4,7 @@ import { requestIp } from "@/lib/server-auth";
 import { consumeRateLimit } from "@/lib/server-rate-limit";
 import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
+import { apiProblem } from "@/lib/api-response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,14 +17,14 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request, context: { params: Promise<{ endpointId: string }> }) {
   const { endpointId } = await context.params;
   const retryHeaders = { "Cache-Control": "private, no-store", "Retry-After": "60" };
-  if (!consumeRateLimit(`webhook:ip:${requestIp(request)}`, 300, 60 * 1000)) {
+  if (!await consumeRateLimit(`webhook:ip:${requestIp(request)}`, 300, 60 * 1000)) {
     return NextResponse.json({ status: "rejected", reason: "Request limit exceeded" }, { status: 429, headers: retryHeaders });
   }
   const endpoint = await db.webhookEndpoint.findUnique({ where: { id: endpointId }, select: { id: true, active: true } });
   if (!endpoint || !endpoint.active) {
     return NextResponse.json({ status: "rejected", reason: "Unknown or suspended endpoint" }, { status: 401, headers: { "Cache-Control": "private, no-store" } });
   }
-  if (!consumeRateLimit(`webhook:endpoint:${endpoint.id}`, 1200, 60 * 1000)) {
+  if (!await consumeRateLimit(`webhook:endpoint:${endpoint.id}`, 1200, 60 * 1000)) {
     return NextResponse.json({ status: "rejected", reason: "Endpoint request limit exceeded" }, { status: 429, headers: retryHeaders });
   }
   const signature = request.headers.get("x-tavyra-signature");
@@ -49,8 +50,8 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
 }
 
 export async function GET() {
-  return NextResponse.json(
-    { error: "Endpoint id required", usage: "POST /api/webhooks/inbound/[endpointId]" },
-    { status: 404 },
-  );
+  // Envelope problem + the usage hint integrators relied on.
+  const res = apiProblem(404, "Endpoint id required");
+  const body = (await res.clone().json().catch(() => ({}))) as Record<string, unknown>;
+  return NextResponse.json({ ...body, usage: "POST /api/webhooks/inbound/[endpointId]" }, { status: 404, headers: { "Cache-Control": "private, no-store" } });
 }

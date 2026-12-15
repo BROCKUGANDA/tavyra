@@ -76,3 +76,7 @@ blockchain/**/target/
 # agent scratch/outbox dirs — never part of the product tree
 /tool-results/
 /upload/
+# local Command Code agent state (taste/session) — machine-local, not product
+/.commandcode/
+# local Postgres dev cluster (scripts/pg-dev.ps1) — data must never be committed
+/.pgdev/

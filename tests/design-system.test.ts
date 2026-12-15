@@ -6,7 +6,7 @@
  * 3. Icon/glyph registry integrity — stable ids, categories, unique labels.
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { THEMES, THEME_NAMES, COMPONENT_TOKENS, type TavyraThemeName } from "../packages/tavyra-design-system/generated/tokens";
 import { ICONS, ICON_CATEGORIES } from "../packages/tavyra-design-system/icons";
@@ -140,5 +140,60 @@ describe("TAVYRA icon + glyph registries", () => {
       expect(g.meaning.length).toBeGreaterThan(5);
       expect(g.construction.length).toBeGreaterThan(5);
     }
+  });
+});
+
+describe("TAVYRA token discipline — no hardcoded hex outside the allowlist (DS §1)", () => {
+  /**
+   * Allowlist rationale:
+   *  - src/ds/relay3d.tsx: GLSL uniforms read CSS vars at runtime; the one
+   *    literal is the SSR fallback colour before the DOM exists.
+   *  - src/app/layout.tsx: viewport themeColor metadata (must be a literal).
+   *  - src/ds/theme.tsx: theme definitions themselves (the token consumers).
+   *  - src/lib/email.ts: standalone HTML email (no CSS vars available);
+   *    constrained to the brand palette by the test below.
+   */
+  const ALLOWLIST = new Set([
+    "src/ds/relay3d.tsx",
+    "src/app/layout.tsx",
+    "src/ds/theme.tsx",
+    "src/lib/email.ts",
+  ]);
+
+  function* walk(dir: string): Generator<string> {
+    for (const name of readdirSync(dir)) {
+      const full = resolve(dir, name);
+      if (statSync(full).isDirectory()) yield* walk(full);
+      else if (/\.(ts|tsx)$/.test(name)) yield full;
+    }
+  }
+
+  it("finds no raw #RRGGBB literals in src/ outside the allowlist", () => {
+    const root = resolve(__dirname, "..");
+    const offenders: string[] = [];
+    for (const file of walk(resolve(root, "src"))) {
+      const rel = file.slice(root.length + 1).replaceAll("\\", "/");
+      if (ALLOWLIST.has(rel)) continue;
+      const text = readFileSync(file, "utf8");
+      if (/#[0-9A-Fa-f]{6}\b/.test(text)) offenders.push(rel);
+    }
+    expect(offenders, `hardcoded hex in: ${offenders.join(", ")}`).toEqual([]);
+  });
+
+  it("constrains the email template to the brand palette", () => {
+    const text = readFileSync(resolve(__dirname, "../src/lib/email.ts"), "utf8");
+    const hexes = [...new Set(text.match(/#[0-9A-Fa-f]{6}\b/g) ?? [])];
+    // Abyss canvas, Deep Current panel, Slate border, Relay Teal accent,
+    // Porcelain text, Pure White, Soft Steel muted.
+    const palette = new Set([
+      "#07151C", "#0D2831", "#183B43", "#27D5BF", "#F4F2EB", "#FCFDFB", "#95A9B1",
+    ]);
+    for (const h of hexes) expect(palette.has(h.toUpperCase()), `email hex ${h}`).toBe(true);
+  });
+
+  it("keeps the Relay 3D unmount-disposal contract in source", () => {
+    const text = readFileSync(resolve(__dirname, "../src/ds/relay3d.tsx"), "utf8");
+    expect(text).toContain("disposeScene");
+    expect(text).toContain("gl.dispose");
   });
 });

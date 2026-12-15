@@ -16,7 +16,7 @@
  * The 3D scene is never required for essential operations: the same dataset
  * is always available as structured, accessible content in the parent view.
  */
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 
@@ -84,6 +84,25 @@ function useWebGLAvailable(): boolean {
 function subscribeNever(onChange: () => void): () => void {
   void onChange;
   return () => undefined; // capability is stable for the document lifetime
+}
+
+/**
+ * Scene disposal contract (Phase 5, DS §10/§20): arc geometries and shader
+ * materials are created imperatively (TubeGeometry, ShaderMaterial), so React
+ * Three Fiber does not own their GPU lifetimes — this helper does. Called on
+ * unmount and when the WebGL context is lost, so navigating away from the
+ * Living Relay never leaks GPU memory.
+ */
+export function disposeScene(
+  geometries: Array<{ dispose: () => void }>,
+  materials: Array<{ dispose: () => void } | null | undefined>,
+): void {
+  for (const g of geometries) {
+    try { g.dispose(); } catch { /* already disposed */ }
+  }
+  for (const m of materials) {
+    try { m?.dispose(); } catch { /* already disposed */ }
+  }
 }
 
 /* ------------------------------- GLSL: terrain ------------------------------- */
@@ -322,6 +341,13 @@ function FlowArcs({ links, nodes, motionOn, radius, count, themeKey }: {
     });
   }, [geometries, arcs, themeKey]);
 
+  // Unmount disposal (Phase 5): geometries + shader materials never leak.
+  useEffect(() => {
+    return () => {
+      disposeScene(geometries, matsRef.current);
+    };
+  }, [geometries]);
+
   useFrame((_, delta) => {
     matsRef.current.forEach((m) => {
       if (!m) return;
@@ -528,8 +554,69 @@ export function RelayStaticFallback({ nodes, links, height = 360 }: { nodes: Rel
 
 export type RelayQuality = "high" | "low";
 
+/* --------------------------- frame-budget monitor --------------------------- */
+
+/**
+ * Sustained-slow-frame detector (F10 closure).
+ *
+ * Pure accumulator over frame deltas: once at least WINDOW_FRAMES frames
+ * have been observed after warm-up and the rolling mean frame time exceeds
+ * BUDGET_MS, the scene is over budget and the caller should degrade
+ * quality (fewer arcs, capped DPR, no antialias). One-way by design —
+ * quality never oscillates back up mid-session; remounting re-probes.
+ *
+ * The first WARMUP_FRAMES are ignored (shader compile / first-render hitch
+ * is not evidence about sustained throughput).
+ */
+export const FRAME_BUDGET = {
+  BUDGET_MS: 33, // ~30fps floor for an ambient visualization
+  WINDOW_FRAMES: 60,
+  WARMUP_FRAMES: 30,
+} as const;
+
+export class FrameBudgetMonitor {
+  private frameCount = 0;
+  private sumMs = 0;
+  private windowCount = 0;
+  private overBudget = false;
+
+  /** Feed one frame delta (seconds, as R3F provides). Returns true once over budget. */
+  observe(deltaSeconds: number): boolean {
+    if (!Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return this.overBudget;
+    this.frameCount += 1;
+    if (this.frameCount <= FRAME_BUDGET.WARMUP_FRAMES) return this.overBudget;
+    this.sumMs += deltaSeconds * 1000;
+    this.windowCount += 1;
+    if (this.windowCount >= FRAME_BUDGET.WINDOW_FRAMES) {
+      const meanMs = this.sumMs / this.windowCount;
+      if (meanMs > FRAME_BUDGET.BUDGET_MS) this.overBudget = true;
+      // Slide the window: keep evaluating, but a single verdict is enough.
+      this.sumMs = 0;
+      this.windowCount = 0;
+    }
+    return this.overBudget;
+  }
+
+  get isOverBudget(): boolean {
+    return this.overBudget;
+  }
+}
+
+/** In-canvas frame-time probe: reports sustained over-budget rendering once. */
+function FrameBudgetProbe({ monitor, onOverBudget }: { monitor: FrameBudgetMonitor; onOverBudget: () => void }) {
+  const firedRef = useRef(false);
+  useFrame((_, delta) => {
+    if (firedRef.current) return;
+    if (monitor.observe(delta)) {
+      firedRef.current = true;
+      onOverBudget();
+    }
+  });
+  return null;
+}
+
 export function LivingRelay3D({
-  nodes, links, motionOn = true, quality = "high", onSelect, selectedId, height = 420,
+  nodes, links, motionOn = true, quality = "high", onSelect, selectedId, height = 420, onQualityChange,
 }: {
   nodes: RelayNode[];
   links: RelayLink[];
@@ -538,10 +625,35 @@ export function LivingRelay3D({
   onSelect?: (n: RelayNode | null) => void;
   selectedId?: string | null;
   height?: number;
+  /** Fired once when the frame budget forces a downgrade to "low". */
+  onQualityChange?: (effective: RelayQuality, reason: string) => void;
 }) {
   const webgl = useWebGLAvailable();
   const [ctxLost, setCtxLost] = useState(false);
   const [themeKey, setThemeKey] = useState("abyss");
+  const [autoQuality, setAutoQuality] = useState<RelayQuality | null>(null);
+  // Lazy-init state (not a ref): the monitor instance is stable for the
+  // component's life and may be read during render without violating the
+  // refs-during-render rule.
+  const [frameMonitor] = useState(() => new FrameBudgetMonitor());
+
+  // Effective quality: an auto-downgrade always wins over the prop (the
+  // device has proven it cannot sustain the requested tier), and the
+  // caller is told exactly once via onQualityChange.
+  const effectiveQuality: RelayQuality = autoQuality ?? quality;
+  const handleFrameBudget = useCallback(() => {
+    setAutoQuality((prev) => {
+      if (prev === "low") return prev;
+      return "low";
+    });
+  }, []);
+  const qualityNotifiedRef = useRef(false);
+  useEffect(() => {
+    if (autoQuality === "low" && quality === "high" && !qualityNotifiedRef.current) {
+      qualityNotifiedRef.current = true;
+      onQualityChange?.("low", `frame budget exceeded (>${FRAME_BUDGET.BUDGET_MS}ms mean over ${FRAME_BUDGET.WINDOW_FRAMES} frames) — render quality reduced`);
+    }
+  }, [autoQuality, quality, onQualityChange]);
 
   // Track the active theme so shader colours follow the operating environment.
   useEffect(() => {
@@ -559,21 +671,28 @@ export function LivingRelay3D({
   return (
     <div style={{ height }} className="overflow-hidden rounded-[var(--tvy-radius-lg)] border border-line-subtle">
       <Canvas
-        dpr={quality === "high" ? [1, 1.5] : [1, 1]}
+        dpr={effectiveQuality === "high" ? [1, 1.5] : [1, 1]}
         camera={{ position: [0, 0.9, 3.1], fov: 42 }}
-        gl={{ antialias: quality === "high", alpha: true }}
+        gl={{ antialias: effectiveQuality === "high", alpha: true }}
         onCreated={({ gl }) => {
-          gl.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); setCtxLost(true); }, false);
+          gl.domElement.addEventListener("webglcontextlost", (e) => {
+            e.preventDefault();
+            // Phase 5 disposal contract: free the renderer on context loss so
+            // the static fallback never sits on top of leaked GPU resources.
+            try { gl.dispose(); } catch { /* context already gone */ }
+            setCtxLost(true);
+          }, false);
           gl.domElement.addEventListener("webglcontextrestored", () => setCtxLost(false), false);
         }}
         style={{ touchAction: "none" }}
         aria-hidden
       >
+        {effectiveQuality === "high" && <FrameBudgetProbe monitor={frameMonitor} onOverBudget={handleFrameBudget} />}
         <RelayScene
           nodes={nodes}
           links={links}
           motionOn={motionOn}
-          quality={quality}
+          quality={effectiveQuality}
           onSelect={(n) => onSelect?.(n)}
           selectedId={selectedId ?? null}
           themeKey={themeKey}

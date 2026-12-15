@@ -1,15 +1,15 @@
 /**
- * Timestamped SQLite backup for the TAVYRA case registry.
+ * Timestamped database backup for TAVYRA.
  *
  * Usage: bun run db:backup [-- --out=backups] [-- --keep=14]
- * Reads DATABASE_URL (file:…) from the environment / .env, copies the
- * database file to backups/tavyra-<timestamp>.db and prunes older backups
- * beyond --keep. Refuses non-file databases (Postgres etc. need pg_dump).
- * The running app should be idle or the copy taken with the SQLite online
- * backup API in a future hardening step — for the single-node deployment
- * this matches the documented ops model; WAL sidecars are copied nowhere,
- * so stop writes or accept a brief quiesce window when scheduling cron.
+ *
+ * Phase 2 (2026-12-14): Postgres is the provider — backups are `pg_dump`
+ * custom-format archives. Set PGHOST/PGPORT/PGUSER/PGPASSWORD (or embed them
+ * in DATABASE_URL) and ensure pg_dump is on PATH (or set PG_DUMP_BIN).
+ * The legacy SQLite file-copy path is retained only so the frozen pre-
+ * migration backup (db/custom.db) can still be re-copied if ever needed.
  */
+import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,35 +36,38 @@ const keep = Number.parseInt(opt("keep", "14"), 10);
 
 loadDotEnv();
 const databaseUrl = (process.env.DATABASE_URL ?? "").trim().replace(/^["']|["']$/g, "");
-if (!databaseUrl.startsWith("file:")) {
-  console.error("[backup-db] DATABASE_URL must be a file: SQLite URL; got a non-file scheme.");
-  process.exit(1);
-}
-// Prisma resolves relative SQLite paths against the prisma/ directory
-// (e.g. file:../db/custom.db -> <repo>/db/custom.db); mirror that here.
-const rawPath = databaseUrl.slice("file:".length).replace(/^file:/, "");
-let dbPath;
-if (/^[A-Za-z]:[\\/]/.test(rawPath)) {
-  dbPath = rawPath;
-} else if (rawPath.startsWith("/") || rawPath.startsWith("\\")) {
-  dbPath = resolve(`/${rawPath.replace(/^\/+/, "")}`);
-} else {
-  dbPath = resolve(join(root, "prisma"), rawPath);
-}
-if (!existsSync(dbPath)) {
-  console.error(`[backup-db] database file not found: ${dbPath}`);
-  process.exit(1);
-}
-
 mkdirSync(outDir, { recursive: true });
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-const target = join(outDir, `tavyra-${stamp}.db`);
-copyFileSync(dbPath, target);
+
+let target;
+if (/^postgres(ql)?:\/\//.test(databaseUrl)) {
+  target = join(outDir, `tavyra-${stamp}.dump`);
+  const pgDump = process.env.PG_DUMP_BIN ?? "pg_dump";
+  execFileSync(pgDump, ["-Fc", "-f", target, databaseUrl], { stdio: "inherit" });
+} else if (databaseUrl.startsWith("file:")) {
+  // Legacy path: frozen pre-Phase-2 SQLite file only.
+  const rawPath = databaseUrl.slice("file:".length).replace(/^file:/, "");
+  const dbPath = /^[A-Za-z]:[\\/]/.test(rawPath)
+    ? rawPath
+    : rawPath.startsWith("/") || rawPath.startsWith("\\")
+      ? resolve(`/${rawPath.replace(/^\/+/, "")}`)
+      : resolve(join(root, "prisma"), rawPath);
+  if (!existsSync(dbPath)) {
+    console.error(`[backup-db] database file not found: ${dbPath}`);
+    process.exit(1);
+  }
+  target = join(outDir, `tavyra-${stamp}.db`);
+  copyFileSync(dbPath, target);
+} else {
+  console.error("[backup-db] DATABASE_URL must be postgresql:// (or legacy file: for the frozen SQLite backup).");
+  process.exit(1);
+}
+
 const { size } = statSync(target);
-console.log(`[backup-db] ${dbPath} -> ${target} (${size} bytes)`);
+console.log(`[backup-db] -> ${target} (${size} bytes)`);
 
 const backups = readdirSync(outDir)
-  .filter((name) => /^tavyra-.*\.db$/.test(name))
+  .filter((name) => /^tavyra-.*\.(dump|db)$/.test(name))
   .sort();
 while (backups.length > keep) {
   const old = backups.shift();

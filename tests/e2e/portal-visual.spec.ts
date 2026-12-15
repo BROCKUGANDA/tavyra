@@ -3,31 +3,52 @@
  *
  * Runs against the dev/preview server. Each major internal route is captured
  * in all three themes at desktop + mobile widths; baseline images live in
- * tests/__screenshots__/. Review diffs as part of every design-system PR.
+ * tests/e2e/portal-visual.spec.ts-snapshots/. Review diffs as part of every
+ * design-system PR.
  *
- * Execute: npx playwright test tests/e2e/portal-visual.spec.ts
- * Update baselines: npx playwright test --update-snapshots
+ * Phase 4/8: views are addressed by their real App Router hrefs (below),
+ * matching what a first-time visitor loads — no hash URLs.
+ *
+ * Execute: bun run test:e2e
+ * Update baselines: bunx playwright test --update-snapshots
  */
 import { test, expect, type Page } from "@playwright/test";
+import { PrismaClient } from "@prisma/client";
+
+const seedDb = new PrismaClient();
 
 const BASE = process.env.TAVYRA_BASE_URL ?? "http://localhost:3317";
-const VIEWS = [
-  "admin/overview", "admin/foundations", "admin/themes", "admin/colors", "admin/typography",
-  "admin/icons", "admin/glyphs", "admin/motion", "relay3d", "admin/components",
-  "admin/patterns", "operations", "accessibility", "admin/assets",
-] as const;
+
+/** Legacy view id → real href (kept in sync with src/lib/route-permissions.ts). */
+const VIEW_HREFS: Record<string, string> = {
+  "admin/overview": "/design-system",
+  "admin/foundations": "/design-system/foundations",
+  "admin/themes": "/design-system/themes",
+  "admin/colors": "/design-system/colors",
+  "admin/typography": "/design-system/typography",
+  "admin/icons": "/design-system/icons",
+  "admin/glyphs": "/design-system/glyphs",
+  "admin/motion": "/design-system/motion",
+  "admin/components": "/design-system/components",
+  "admin/patterns": "/design-system/patterns",
+  "admin/assets": "/design-system/asset-registry",
+  relay3d: "/app/relay3d",
+  operations: "/app/operations",
+  accessibility: "/accessibility",
+};
+const VIEWS = Object.keys(VIEW_HREFS);
 const THEMES = ["abyss", "porcelain", "obsidian"] as const;
 
 async function signInDemo(page: Page) {
-  await page.goto(`${BASE}/#/auth`);
+  await page.goto(`${BASE}/auth`);
   await page.getByRole("radio", { name: /Amara Okonjo/ }).click();
   await page.getByRole("button", { name: /Begin session as Amara/ }).click();
-  await page.waitForURL(/#\/dashboard/);
+  await page.waitForURL(`${BASE}/app/overview`);
 }
 
 async function gotoView(page: Page, view: string) {
   await signInDemo(page);
-  await page.goto(`${BASE}/#/${view}`);
+  await page.goto(`${BASE}${VIEW_HREFS[view]}`);
   await page.waitForSelector("#tvy-main");
   await page.waitForLoadState("networkidle");
 }
@@ -53,7 +74,7 @@ test.describe("TAVYRA design-system portal — visual regression", () => {
       });
 
       for (const view of VIEWS) {
-        test(`route #/${view} matches baseline`, async ({ page }) => {
+        test(`route ${VIEW_HREFS[view]} matches baseline`, async ({ page }) => {
           await gotoView(page, view);
           const mask = view === "relay3d" || view === "operations" ? volatileMasks(page, view) : [];
           await expect(page).toHaveScreenshot(`${theme}-${view}.png`, {
@@ -84,16 +105,56 @@ test.describe("TAVYRA design-system portal — visual regression", () => {
         localStorage.setItem("tvy-theme", "abyss");
         localStorage.setItem("tvy-motion", "off");
       });
-      await gotoView(page, "operations");
-      const approve = page.getByRole("button", { name: "Approve", exact: true });
-      await approve.click();
-      await expect(page.getByText("Confirm authorization")).toBeVisible();
-      await expect(page).toHaveScreenshot("approval-gate.png", { mask: volatileMasks(page) });
+      // Self-arranging: the gate only exists for a selected case in the
+      // `proposed` stage, so seed one deterministically instead of relying
+      // on whatever the dev DB happens to contain.
+      const stamp = Date.now();
+      const ownerId = `acc-mbr-gate-${stamp}`;
+      const caseId = `case-gate-${stamp}`;
+      await seedDb.member.upsert({
+        where: { id: ownerId },
+        // RLS (Phase 2) requires the tenant stamp on insert — the app role
+        // cannot write tenant-less rows (verified: PG error 42501).
+        create: { id: ownerId, name: "Gate Probe", email: `gate-${stamp}@example.org`, tenantId: "tavyra-default" },
+        update: {},
+      });
+      await seedDb.case.upsert({
+        where: { id: caseId },
+        create: {
+          id: caseId,
+          ref: `TAV-GATE-${stamp}`,
+          tenantId: "tavyra-default",
+          ownerId,
+          title: "Gate probe — proposed response",
+          category: "Flooding",
+          location: "Gate district",
+          channel: "Resident app",
+          stage: "proposed",
+          status: "Awaiting approval",
+          proposal: "Dispatch a flooding response (probe proposal for the approval-gate visual).",
+          approvalStatus: "pending",
+        },
+        update: {},
+      });
+      try {
+        await gotoView(page, "operations");
+        await page.getByRole("row", { name: new RegExp(`TAV-GATE-${stamp}`) }).click();
+        await page.getByRole("button", { name: "Approve proposal" }).click();
+        await expect(page.getByRole("dialog", { name: "Confirm approval" })).toBeVisible();
+        await expect(page).toHaveScreenshot("approval-gate.png", { mask: volatileMasks(page) });
+      } finally {
+        await seedDb.case.deleteMany({ where: { id: caseId } });
+        await seedDb.member.deleteMany({ where: { id: ownerId } });
+      }
     });
 
     test("error state renders the branded panel", async ({ page }) => {
       await gotoView(page, "admin/patterns");
       await expect(page.getByText("EXTERNAL_PROVIDER_UNAVAILABLE").first()).toBeVisible();
+    });
+
+    test.afterAll(async () => {
+      await seedDb.$disconnect();
     });
 
     test("theme switch propagates without reload", async ({ page }) => {

@@ -7,6 +7,13 @@
 // (SERA → ORIN → VERA). Demo identities never write here: institutional demo
 // accounts are clearly-labelled synthetic directory entries, so only
 // self-serve Contributor members own records in this store.
+//
+// Phase 2 hardening (2026-12-14): Postgres is the production provider.
+// Tenancy is a real Tenant FK (never a bare string), agent executions are
+// persisted (AgentRun/AgentStep/ToolInvocation/AgentCheckpoint), and Case
+// carries an optimistic-concurrency `version`. RLS policies keyed on
+// app.tenant_id live in prisma/postgres/tenant-rls.sql and are applied by
+// `prisma migrate deploy` companionship docs — see docs/IMPLEMENTATION_STATUS.md.
 
 generator client {
   provider      = "prisma-client-js"
@@ -14,8 +21,23 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+/// Multi-tenant boundary. The Tenant id IS the stable slug (e.g.
+/// "tavyra-default") so it matches the tenantId strings already carried by
+/// the Integration Fabric and Proof Relay tables — one key, no mapping layer.
+/// Application code always filters by it; Postgres RLS (prisma/postgres/
+/// tenant-rls.sql) enforces it as defence-in-depth.
+model Tenant {
+  id        String   @id // slug-shaped, e.g. "tavyra-default"
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members Member[]
+  cases   Case[]
 }
 
 model Member {
@@ -26,15 +48,24 @@ model Member {
   deviceTokenHash String?      @unique
   org             String?
   glyph           String       @default("community-node")
+  // Session revocation epoch: tokens issued before this version are invalid.
+  // Bumped on sign-out-everywhere / credential compromise (Phase 1 F4).
+  sessionVersion  Int          @default(1)
+  tenantId        String?
+  tenant          Tenant?      @relation(fields: [tenantId], references: [id], onDelete: SetNull)
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
   cases           Case[]
   emailTokens     EmailToken[]
+
+  @@index([tenantId])
 }
 
 model Case {
   id               String         @id @default(cuid())
   ref              String         @unique // TAV-2026-#### permanent reference — corrections arrive as new evidence, never rewrites
+  tenantId         String?
+  tenant           Tenant?        @relation(fields: [tenantId], references: [id], onDelete: SetNull)
   ownerId          String
   owner            Member         @relation(fields: [ownerId], references: [id])
   title            String
@@ -59,14 +90,19 @@ model Case {
   resolution       String?
   eventCount       Int            @default(0)
   latestEventHash  String?
+  // Optimistic concurrency: every mutation must match the expected version;
+  // a mismatch is a 409 (concurrent approve/approve, stale operator screens).
+  version          Int            @default(1)
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
   events           CaseEvent[]
   receipt          ActionReceipt?
+  agentRuns        AgentRun[]
 
   @@unique([ownerId, submissionKey])
   @@index([ownerId, createdAt])
   @@index([stage, createdAt])
+  @@index([tenantId, createdAt])
 }
 
 model CaseEvent {
@@ -452,4 +488,116 @@ model ChainIndexerCursor {
   networkKey String  @unique
   cursor    String   @default("0") // last indexed block number / signature
   updatedAt DateTime @updatedAt
+}
+
+// ─── TAVYRA agent execution persistence (PRD Part III / §7) ─────────────────
+// One AgentRun per orchestrated case pipeline execution. Steps are the typed
+// graph stages; ToolInvocations record every governed tool call (allowlist,
+// policy decision, approval state); Checkpoints make runs resumable after a
+// restart or provider failure. No chain-of-thought is ever stored — only
+// decision summaries, evidence references and tool activity.
+
+model AgentRun {
+  id              String    @id @default(cuid())
+  agent           String // primary agent: SERA | ORIN | VERA | JURIS | ATLAS | STEWARD | VECTRA
+  workflowId      String // orchestration graph id (one case pipeline = one workflow)
+  tenantId        String?
+  caseId          String?
+  caseRef         String? // case ref snapshot (cases are never deleted, refs are stable)
+  status          String    @default("QUEUED") // QUEUED|RUNNING|AWAITING_APPROVAL|SUCCEEDED|FAILED|CANCELLED
+  approvalStatus  String? // PENDING|APPROVED|REJECTED (when the run needs a human gate)
+  provider        String    @default("deterministic") // deterministic | openai-compatible | anthropic-compatible
+  model           String    @default("") // model id when an LLM provider is configured; "" = none
+  promptVersion   String    @default("det-v1")
+  inputTokens     Int       @default(0)
+  outputTokens    Int       @default(0)
+  estimatedCostUsd Float    @default(0)
+  errorCode       String?
+  errorDetail     String?
+  retryOfId       String? // previous run this one resumes/retries
+  startedAt       DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  case            Case?     @relation(fields: [caseId], references: [id], onDelete: SetNull)
+  steps           AgentStep[]
+  toolInvocations ToolInvocation[]
+  checkpoints     AgentCheckpoint[]
+
+  @@unique([workflowId, agent])
+  @@index([tenantId, status, createdAt])
+  @@index([caseId, createdAt])
+}
+
+model AgentStep {
+  id          String    @id @default(cuid())
+  runId       String
+  run         AgentRun  @relation(fields: [runId], references: [id], onDelete: Cascade)
+  agent       String // stage owner
+  stage       String // e.g. INTAKE_RECEIVED, NORMALIZATION, INCIDENT_CLASSIFICATION
+  status      String    @default("QUEUED") // QUEUED|RUNNING|SUCCEEDED|FAILED|SKIPPED|AWAITING_APPROVAL
+  summary     String? // concise decision summary — never chain-of-thought
+  confidence  Float? // 0..1 when the stage produces one; null = deterministic/not applicable
+  abstained   Boolean   @default(false) // low-confidence abstention → human review path
+  attempts    Int       @default(0)
+  traceId     String? // correlation id across services
+  errorCode   String?
+  errorDetail String?
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([runId, stage])
+  @@index([runId, createdAt])
+}
+
+model ToolInvocation {
+  id                String   @id @default(cuid())
+  runId             String
+  run               AgentRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  agent             String
+  stepStage         String?
+  tool              String // fabric tool name, e.g. gis.geocode
+  actionClass       String // read | draft | write | consequential
+  policyAllowed     Boolean  @default(false)
+  policyReason      String   @default("")
+  approvalId        String? // CommandReceipt / approval record when consequential
+  status            String   @default("PROPOSED") // PROPOSED|APPROVED|EXECUTING|SUCCEEDED|FAILED|DENIED
+  connectorId       String?
+  externalRef       String?
+  idempotencyKey    String?  @unique
+  requestId         String?
+  correlationId     String?
+  latencyMs         Int?
+  errorDetail       String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([runId, createdAt])
+  @@index([agent, tool, createdAt])
+}
+
+model AgentCheckpoint {
+  id          String   @id @default(cuid())
+  runId       String
+  run         AgentRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  stage       String // stage this checkpoint resumes from
+  stateJson   String   @default("{}") // typed stage output snapshot (no secrets, no raw PII beyond case fields)
+  createdAt   DateTime @default(now())
+
+  @@index([runId, createdAt])
+}
+
+// ─── Shared rate-limit buckets (F5 closure) ─────────────────────────────────
+// Backs DbRateLimiter when TAVYRA_RATE_LIMIT_STORE=db. Delete rows whose
+// resetAt has passed (the limiter does this opportunistically per key; a
+// periodic sweep is a deployment cron concern, documented in the runbook).
+model RateLimitBucket {
+  key       String   @id
+  count     Int      @default(0)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
 }
