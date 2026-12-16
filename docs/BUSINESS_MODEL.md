@@ -47,9 +47,9 @@ pre-registered in the validation protocol.
 
 ## Unit economics — stated assumptions (all to be measured)
 
-- Hosting: single-node container today (SQLite); Postgres-backed deployment
-  at pilot scale is a configuration path, costed in the roadmap — not yet
-  purchased.
+- Hosting: single-node Hetzner VPS container today with Postgres 17 + RLS
+  (`tavyra_app` runtime role); horizontal scale-out and managed Postgres are
+  a configuration path costed in the roadmap.
 - Email: Resend free/low tier covers verification volume at pilot scale.
 - Chain anchoring: **zero spend by design until gates pass**; Merkle batching
   amortises any future anchoring cost across all cases in a batch.

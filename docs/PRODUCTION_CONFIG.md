@@ -3,6 +3,15 @@
 Everything required to run TAVYRA as a complete application, split into what is
 filled in code/deployment and what the operator must supply.
 
+**Live deployment (16 Dec 2026):** Hetzner `hetzner-hermes` (`135.181.83.101`) /
+Cloudflare `/opt/tavyra` compose stack — `https://tavyra.aiazimara.com`.
+Postgres 17 schema + RLS applied, `tavyra_app` runtime role active, `/api/health`
+200 `status: ok`, production smoke **5/5** (`node scripts/prod-smoke.mjs`).
+Still unfilled on the server: `RESEND_API_KEY` (so free signup returns 503
+until supplied), optional `TAVYRA_GEOCODE_ENABLED`, optional dispatch/LLM/chain
+credentials. `NEXT_PUBLIC_DEMO_OPERATOR_ENABLED=false` (requires rebuild to
+change).
+
 ## 1. Required to boot in production
 
 | Config | Where | Status / notes |

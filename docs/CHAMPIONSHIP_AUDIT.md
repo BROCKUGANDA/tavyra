@@ -201,3 +201,50 @@ the participant platform; team roster / lead / contact fields (bracketed in
 results to replace `[proposed]` impact claims; production-mode demo-account
 rehearsal; secret rotation (above).
 
+## Addendum 4 — Hetzner cutover, design system release and commercial licence (16 December 2026)
+
+**Deployment:** TAVYRA was redeployed to the Hetzner VPS `hetzner-hermes`
+(`135.181.83.101`) behind Cloudflare at **https://tavyra.aiazimara.com**.
+Compose stack in `/opt/tavyra` runs the Next.js standalone app and Postgres 17
+on a private network; Coolify Traefik owns `:80/:443` and serves a Let's
+Encrypt certificate for `tavyra.aiazimara.com`. Migrations, the RLS SQL and
+the `tavyra_app` runtime role (default tenant GUC) were applied by the
+`migrate` profile. Cloudflare DNS A record updated from the retired OVH origin
+to `135.181.83.101` (proxied, SSL Full strict); the zone WAF probe-block rule
+was corrected so `/.well-known/acme-challenge/*` is not blocked for renewals.
+`/api/health` returns 200 `status: ok`, `database: ok`; production smoke 5/5;
+the one-click tour reaches `/app/overview`; protected `/design-system`
+redirects anonymous visitors; unauthenticated API calls return 401.
+
+**Repository and licence:** public repo `BROCKUGANDA/tavyra` now includes the
+centralized `packages/tavyra-design-system/`, live geocoded relay dataset,
+route loading/error boundaries, deployment stack, CI workflow, security policy
+and production configuration checklist. `LICENSE` is a **source-available
+commercial licence**: public for evaluation/competition review; the copyright
+holder retains exclusive sale, distribution, sublicensing and commercial-use
+rights. Demo video (52s) and pitch deck remain in `submission/`.
+
+**Gates (16 Dec 2026):** `bun run build:tokens` — all contrast pairs pass
+WCAG 2.2 AA; `bun run typecheck` clean; `bun run lint` clean; `bun run test`
+— **296/296**; `bun run test:e2e` — **70/70** (visual baselines regenerated
+for all 3 themes + 6 new 3D/accessibility baselines); `bun run build`
+succeeds (38 routes, standalone assets copied).
+
+**Still open (operator/competition — not engineering):** registration and
+exact deadline/timezone on the participant platform; team roster, lead,
+age and contact fields; Dubai trade-licence entity plan; field-validation
+results (customer need, usability, impact) to replace proposed claims;
+trademark search and contributor IP assignments; rotate the Resend API key
+and add it to `/opt/tavyra/.env` to enable free-signup email verification;
+recurring off-host Postgres backups; production rehearsal of institutional
+demo accounts if `DEMO_OPERATOR_SECRET` login is enabled; decide whether a
+judge-facing demo access code is shared.
+
+**Assessment:** engineering and presentation assets are competition-ready
+for a prototype-stage entry. The binding weaknesses are proof of real-world
+value, team/entity readiness and configured email — not feature count. Adding
+100 shallow features is not recommended; it increases surface area and risk
+without addressing the jury's evidence gaps. Prioritise field validation,
+a strong demo recording, the operator configuration above, and a small set
+of high-signal workflow polish items.
+

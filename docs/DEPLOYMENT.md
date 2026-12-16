@@ -51,6 +51,15 @@ cf dns records list -z aiazimara.com | jq '.[] | select(.name=="tavyra.aiazimara
 
 Traefik obtains the certificate via HTTP-01 for `tavyra.aiazimara.com`. Cloudflare SSL/TLS mode must be **Full (strict)** once the origin certificate is issued. First request may take a few seconds while Traefik provisions the cert.
 
+> **ACME / WAF note (applied 16 Dec 2026):** the zone WAF custom rule
+> "Block .env/.git/wp probes" originally also blocked
+> `/.well-known/acme-challenge`, which prevented HTTP-01 issuance while
+> Cloudflare was proxied. That clause was removed and the certificate was
+> issued with the record temporarily DNS-only, then the record returned to
+> proxied. For renewals, keep `/.well-known/acme-challenge/*` unblocked in
+> WAF (verified through Cloudflare: the path reaches the origin instead of a
+> 403 challenge page).
+
 ## Verify
 
 ```bash

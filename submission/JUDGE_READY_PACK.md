@@ -4,6 +4,23 @@
 **Target category:** Best Societal AI Agent  
 **Status:** Draft for product owner review; replace every bracketed field and re-check competition-platform requirements before submission.
 
+## 0. Live deliverables (verified 16 Dec 2026)
+
+| Deliverable | Location |
+|---|---|
+| Live application | **https://tavyra.aiazimara.com** (Hetzner VPS + Cloudflare; Postgres 17 with RLS; `/api/health` 200 `status: ok`) |
+| Public source repository | **https://github.com/BROCKUGANDA/tavyra** (public, source-available commercial licence — all sale/distribution rights retained) |
+| Demo video (52s) | [`TAVYRA_Pitch_Demo.mp4`](TAVYRA_Pitch_Demo.mp4) · [`TAVYRA_Pitch_Demo.webm`](TAVYRA_Pitch_Demo.webm) |
+| Pitch deck | [`TAVYRA_Pitch_Deck.pptx`](TAVYRA_Pitch_Deck.pptx) |
+| Written submission | [`SUMMARY_REPORT.md`](SUMMARY_REPORT.md) |
+| Production ops | [`docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md) · [`docs/PRODUCTION_CONFIG.md`](../docs/PRODUCTION_CONFIG.md) |
+
+Production visit verified: landing SSR has no `<canvas>`, one-click tour
+reaches `/app/overview`, protected `/design-system` redirects anonymous users,
+and unauthenticated `/api/cases` + `/api/relay/dataset` return 401. Free signup
+requires a rotated `RESEND_API_KEY` in the server `.env`; the tour works
+without it.
+
 ## 1. Entry summary
 
 TAVYRA is a civic-response agent that turns a community report into a private, traceable case and follows it through triage, accountable assignment, and verified resolution. It is designed for residents who need a clear way to report local service problems and for institutional service desks that need an auditable way to process them.
@@ -77,11 +94,11 @@ Do not invent baselines or extrapolate pilot results beyond the observed sample.
 ## 7. Submission readiness gates
 
 - [ ] Confirm category, team size (maximum six), eligibility, and exact deadline/time zone in the participant platform.
-- [ ] Confirm the live URL, demo account, and end-to-end demo on a clean browser/device.
+- [ ] Rehearse the institutional demo account on the live URL (one-click tour and smoke are verified; production demo logins need `DEMO_OPERATOR_SECRET` and `NEXT_PUBLIC_DEMO_OPERATOR_ENABLED=true` at build time).
 - [ ] Replace all bracketed or stale values in `submission/SUMMARY_REPORT.md` and this pack.
 - [ ] Reconcile every security, privacy, benchmark, and functionality claim with current code and dated evidence.
 - [ ] Complete field validation or state plainly that customer need and impact remain unvalidated.
-- [ ] Generate the pitch deck and demo video; inspect rendered output and captions/audio.
+- [x] Pitch deck and 52s demo video exist in `submission/` (inspect/refresh narration before final upload if needed).
 - [ ] Check originality, third-party components, licenses, and any required disclosures.
 - [ ] Run the repository's documented preflight commands from a clean checkout before final delivery.
 

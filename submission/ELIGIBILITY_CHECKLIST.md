@@ -23,15 +23,20 @@ have shown a December 2026 vs January 2027 registration-close discrepancy.
 - [x] Working agent prototype — live build (canonical URL below) + one-click
       read-only tour that needs no account, email or RPC.
 - [x] Canonical deployment URL recorded here: **https://tavyra.aiazimara.com**
-      (the HTTPS origin from `NEXT_PUBLIC_SITE_URL`; `/api/health` returns
-      `status: ok` — verified 7 Dec 2026 through Cloudflare, and again
-      10 Dec 2026 for the v1.1.0 build below).
+      (the HTTPS origin from `NEXT_PUBLIC_SITE_URL`; redeployed **16 Dec 2026**
+      on the Hetzner VPS `135.181.83.101` behind Cloudflare Traefik +
+      Let's Encrypt, Postgres 17 with RLS; `/api/health` 200 `status: ok`,
+      `database: ok`, production smoke 5/5).
 - [x] Source repository: **https://github.com/BROCKUGANDA/tavyra** (public),
-      release tag `v1.1.0` (10 Dec 2026). Clean-tree commit: the previous
-      local history contained tracked secrets (`.env`, `db/custom.db`), so
-      v1.1.0 starts a fresh history containing neither. **Rotate
-      SESSION_SECRET / RESEND_API_KEY / DEMO_OPERATOR_SECRET** — values in
-      the old history are compromised by definition.
+      source-available commercial licence (`LICENSE`, all sale/distribution
+      rights retained; commercial use requires a written licence). Main
+      branch includes the 16 Dec 2026 design-system + Hetzner deployment
+      update and CI workflow. The previous local history contained tracked
+      secrets (`.env`, `db/custom.db`); rotate `SESSION_SECRET` /
+      `RESEND_API_KEY` / `DEMO_OPERATOR_SECRET` — values from the old history
+      are compromised by definition. Production `SESSION_SECRET` and
+      `DEMO_OPERATOR_SECRET` were regenerated on Hetzner; **Resend key still
+      needs dashboard rotation** before signup email can be enabled.
 - [x] Pitch deck — `submission/TAVYRA_Pitch_Deck.pptx` (regenerate with
       `python scripts/build-pitch-deck.py`).
 - [x] Demo video — `submission/TAVYRA_Pitch_Demo.mp4` (52s lifecycle
@@ -56,25 +61,30 @@ have shown a December 2026 vs January 2027 registration-close discrepancy.
       AED 550,000 / USD 150,000 per category; confirm current terms on the
       platform, including any disbursement conditions).
 - [ ] IP position recorded: who owns the code/brand, open-source licences
-      inventory filed (inventory and a proprietary default licence are in
-      `docs/IP_POSITION.md` + `LICENSE`; the legal entity still needs to confirm
-      ownership).
+      inventory filed (inventory and a source-available commercial licence are
+      in `docs/IP_POSITION.md` + `LICENSE`; the legal entity still needs to
+      confirm ownership).
 
 ## Pre-flight (48h before submitting)
 
 - [x] Fresh build passes from a clean source copy — the production Docker
-      image was built on the VPS from the synced v1.1.0 source (no reliance
-      on the developer machine's `node_modules` or `.next`), 10 Dec 2026.
-- [x] `bun run typecheck && bun run lint && bun run test` green (178 tests);
-      production smoke on the live build 10 Dec 2026: `/` 200,
-      `/sitemap.xml` 200, `/api/health` 200 `status: ok` version 1.1.0,
-      unauth `/api/cases` → 401. (`test:e2e` lifecycle 2/2 passing,
-      verified 12 Dec 2026.)
-- [ ] Demo accounts rehearsed in **production mode** (institutional demo
-      identities require `DEMO_OPERATOR_SECRET`; tour always works).
-- [x] Backup of the production database taken before redeploy
-      (`/mnt/data/tavyra-backups/custom.db.pre-redeploy-20261210011310` on
-      the VPS; `bun run db:backup` remains the local procedure).
+      images (`tavyra-app`, `tavyra-migrate`) were built on the Hetzner VPS
+      from the public GitHub main branch (no reliance on the developer
+      machine's `node_modules` or `.next`), 16 Dec 2026.
+- [x] `bun run build:tokens && bun run typecheck && bun run lint && bun run test`
+      green (**296 tests**); `bun run test:e2e` green (**70 tests**);
+      production smoke on the live build 16 Dec 2026: `/` 200 (SSR, no
+      canvas), `/api/health` 200 `status: ok` version 1.1.0 `database: ok`,
+      unauth `/api/cases` → 401, `/api/relay/dataset` → 401; one-click tour
+      reaches `/app/overview`; `/design-system` redirects anonymous users.
+- [ ] Demo accounts rehearsed in **production mode** — one-click tour verified
+      16 Dec 2026; institutional demo identities require `DEMO_OPERATOR_SECRET`
+      and `NEXT_PUBLIC_DEMO_OPERATOR_ENABLED=true` at build time.
+- [ ] Schedule recurring off-host Postgres backups (procedure in
+      `docs/DEPLOYMENT.md`; production DB is the Hetzner compose volume
+      `tavyra-db`, migrations + RLS initialized 16 Dec 2026; previous OVH
+      SQLite backup path retired).
 - [x] Pitch numbers proofread for labels: every figure tagged measured
       (field/synthetic), estimated, or proposed; test counts refreshed to
-      178 and the deck regenerated 10 Dec 2026.
+      296 unit / 70 E2E (16 Dec 2026) — deck/report still show some older
+      178/2/2 figures where marked as v1.1.0 history.

@@ -147,6 +147,7 @@ English; finalists able to attend in Dubai.
 Deterministic (non-LLM) intake reasoning; work-order execution is real only
 where an operator configures the dispatch webhook (simulation adapter
 otherwise, labelled as such); blockchain anchoring undeployed; single-node
-SQLite deployment today; keyword urgency is lexicon-based (improving via
+Postgres 17 deployment with RLS on Hetzner today (tavyra_app runtime role);
+keyword urgency is lexicon-based (improving via
 the evaluation corpus); names/exact addresses are not auto-redacted.
 Each limitation has a funded roadmap item above rather than a footnote.
