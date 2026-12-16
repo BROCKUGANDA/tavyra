@@ -56,7 +56,7 @@ Traefik obtains the certificate via HTTP-01 for `tavyra.aiazimara.com`. Cloudfla
 ```bash
 node scripts/prod-smoke.mjs https://tavyra.aiazimara.com
 curl -sS https://tavyra.aiazimara.com/api/health
-docker logs deploy-tavyra-1 --tail 100
+docker logs tavyra-app-1 --tail 100
 ```
 
 Expected health payload: `{"status":"ok","database":"ok",...}`, `chainPublishingEnabled:false`.
@@ -77,7 +77,7 @@ docker compose -f deploy/hetzner/docker-compose.yml --env-file .env up -d app
 On the VPS (or via cron):
 
 ```bash
-docker exec deploy-tavyra-db pg_dump -U tavyra_admin -Fc tavyra > /var/backups/tavyra-$(date +%Y%m%d%H%M%S).dump
+docker exec tavyra-db-1 pg_dump -U tavyra_admin -Fc tavyra > /var/backups/tavyra-$(date +%Y%m%d%H%M%S).dump
 ```
 
 Keep at least 14 daily dumps off-host (e.g. Hetzner Storage Box / S3). The app's `bun run db:backup` uses `pg_dump` with `DATABASE_URL`; in containers run the equivalent `docker exec` command above.

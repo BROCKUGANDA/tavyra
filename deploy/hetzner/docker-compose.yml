@@ -27,6 +27,9 @@ services:
       context: ../..
       dockerfile: Dockerfile
       target: build
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?set NEXT_PUBLIC_SITE_URL}
+        NEXT_PUBLIC_DEMO_OPERATOR_ENABLED: ${NEXT_PUBLIC_DEMO_OPERATOR_ENABLED:-false}
     command:
       - sh
       - -c
