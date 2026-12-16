@@ -23,6 +23,7 @@ import {
 
 const NAV_LINKS = [
   { id: "platform", label: "Platform" },
+  { id: "demo", label: "Demo" },
   { id: "relay", label: "Living Relay" },
   { id: "provenance", label: "Provenance" },
   { id: "identity", label: "Identity" },
@@ -208,6 +209,46 @@ function Hero({ onNavigate, user }: { onNavigate: (v: string) => void; user: Tav
   );
 }
 
+/* ================================== DEMO BAND ================================== */
+
+function DemoBand({ onNavigate }: { onNavigate: (v: string) => void }) {
+  return (
+    <section id="demo" aria-labelledby="tvy-demo-band-title" className="grid grid-cols-1 gap-6 rounded-[var(--tvy-radius-xl)] border border-line-subtle bg-panel p-6 md:p-8 lg:grid-cols-[1.1fr_0.9fr]">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <TvBadge tone="accent" dot>52-second walkthrough</TvBadge>
+          <TvBadge tone="neutral">live product recording</TvBadge>
+        </div>
+        <h2 id="tvy-demo-band-title" className="tvy-h2 text-ink">See a signal become a verified case.</h2>
+        <p className="tvy-body-s max-w-[60ch] leading-[1.65] text-ink-2">
+          From resident report to hash-chained intake, triage, approval and resolution — recorded from the running product.
+          The video has no narration; every screen is the real interface with synthetic demonstration data clearly labelled.
+        </p>
+        <div className="flex flex-wrap gap-2.5">
+          <TvButton variant="primary" icon="a11y-focus" onClick={() => onNavigate("judge")}>Open the judge briefing</TvButton>
+          <TvButton variant="secondary" icon="sec-shield-check" onClick={() => onNavigate("status")}>View system status</TvButton>
+        </div>
+        <p className="tvy-micro text-ink-3">
+          Reproducible lifecycle: intake → privacy check → risk score → duplicate check → proposal → human approval → execution receipt → verified resolution.
+        </p>
+      </div>
+      <div className="overflow-hidden rounded-[var(--tvy-radius-lg)] border border-line-subtle bg-black">
+        <video
+          controls
+          preload="metadata"
+          poster="/og-tavyra.png"
+          playsInline
+          className="h-full max-h-[360px] w-full object-contain"
+          aria-label="TAVYRA 52-second product walkthrough video"
+        >
+          <source src="/media/tavyra-demo.mp4" type="video/mp4" />
+          <a href="/media/tavyra-demo.mp4" className="text-accent-text underline">Download the TAVYRA demo video</a>
+        </video>
+      </div>
+    </section>
+  );
+}
+
 /* ================================ COMPOSITION ================================ */
 
 export function LandingView({ onNavigate, onOpenPalette, user }: { onNavigate: (v: string) => void; onOpenPalette: () => void; user: TavyraAccount | null }) {
@@ -217,6 +258,7 @@ export function LandingView({ onNavigate, onOpenPalette, user }: { onNavigate: (
     <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-16 px-4 py-8 md:px-8 md:py-12">
       <LandingNav onNavigate={onNavigate} onOpenPalette={onOpenPalette} user={user} />
       <Hero onNavigate={onNavigate} user={user} />
+      <DemoBand onNavigate={onNavigate} />
       <CapabilitiesBand motionOn={motionEnabled} onNavigate={onNavigate} />
       <RelayShowcase motionOn={motionEnabled} onNavigate={onNavigate} />
       <ProvenanceBand motionOn={motionEnabled} />

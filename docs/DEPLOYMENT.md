@@ -86,8 +86,17 @@ docker compose -f deploy/hetzner/docker-compose.yml --env-file .env up -d app
 
 Installed on `hetzner-hermes` as `/usr/local/bin/tavyra-backup.sh`, run daily at
 **02:25 UTC** by root cron. It dumps `tavyra-db-1` with `pg_dump -Fc` into
-`/var/backups/tavyra/`, verifies non-empty output, and keeps 14 days. First
-dump was verified with `pg_restore --list` (252 TOC entries).
+`/var/backups/tavyra/`, verifies non-empty output, keeps 14 days locally, then
+uploads to **Cloudflare R2** (`tavyra-backups`, prefix `production/postgres/`)
+and prunes R2 objects older than 30 days. First dump was verified with
+`pg_restore --list` (252 TOC entries) and an R2 copy was downloaded and verified
+with `pg_restore --list` (262 TOC lines) on 16 Dec 2026.
+
+R2 credentials live only on the host in `/etc/tavyra-r2.env` (root, mode 600):
+`R2_ENDPOINT`, `R2_BUCKET=tavyra-backups`, `R2_ACCESS_KEY_ID`,
+`R2_SECRET_ACCESS_KEY`, `R2_REGION=auto`. The app container does not receive
+them. The bucket is managed with `scripts/r2-backup.mjs` (`upload`, `list`,
+`prune`, `check`); the repo source is `deploy/hetzner/backup-postgres.sh`.
 
 ```bash
 # Manual run
@@ -97,11 +106,27 @@ LATEST=$(ls -t /var/backups/tavyra/tavyra-*.dump | head -1)
 docker exec -i tavyra-db-1 pg_restore --list < "$LATEST" | head
 ```
 
-**Off-host copy is still pending** object-storage credentials (S3 / Cloudflare
-R2 / Hetzner Storage Box). Once provisioned, add a push step to the script, e.g.
-`aws s3 cp "$OUT" "s3://<bucket>/tavyra/"` with `AWS_*` credentials stored in
-root-only env, or `rclone copy`. Do not upload unencrypted dumps to the public
-repository.
+**Off-host copy is active (16 Dec 2026):** Cloudflare R2 bucket
+`tavyra-backups` receives every nightly dump under `production/postgres/`
+and keeps 30 days. Verify objects with:
+
+```bash
+set -a; . /etc/tavyra-r2.env; set +a
+node /opt/tavyra/scripts/r2-backup.mjs list production/postgres/
+node /opt/tavyra/scripts/r2-backup.mjs prune --prefix production/postgres/ --days 30
+```
+
+Restore verification (download newest object and list its TOC):
+
+```bash
+KEY=$(node /opt/tavyra/scripts/r2-backup.mjs list production/postgres/ | head -1 | awk '{print $3}')
+curl -sS --aws-sigv4 "aws:amz:auto:s3" --user "$R2_ACCESS_KEY_ID:$R2_SECRET_ACCESS_KEY" \
+  "$R2_ENDPOINT/$R2_BUCKET/$KEY" -o /tmp/tavyra-restore.dump
+docker exec -i tavyra-db-1 pg_restore --list < /tmp/tavyra-restore.dump | head
+```
+
+Never upload unencrypted dumps to the public repository. Rotate the R2 access
+key if `/etc/tavyra-r2.env` or a dump is exposed.
 
 ## Uptime monitoring
 

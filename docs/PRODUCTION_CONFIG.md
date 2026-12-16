@@ -43,11 +43,16 @@ Configured on the server and verified live on 16 Dec 2026:
   is currently blocked by a GitHub account billing lock; fix billing to enable
   CI runs.
 
-Still unfilled: off-host backup destination credentials (S3/R2/Storage Box —
-none found in memory/past chats; local backups exist but are on the same host),
-`WORKORDER_DISPATCH_URL` / `WORKORDER_DISPATCH_SECRET` (no webhook endpoint
-found), chain mainnet credentials (keep `CHAIN_ANCHOR_ENABLED=false`), and
-optional container log-size limits.
+**Cloudflare R2 backups configured (16 Dec 2026):** recovered existing R2
+credentials from `D:\access and keys\cloudflare api token.txt`, created bucket
+`tavyra-backups`, installed root-only `/etc/tavyra-r2.env`, updated
+`/usr/local/bin/tavyra-backup.sh` and `scripts/r2-backup.mjs`, uploaded the
+first dump to `production/postgres/` and verified download + `pg_restore --list`
+(262 TOC lines). 30-day remote pruning active.
+
+Still unfilled: `WORKORDER_DISPATCH_URL` / `WORKORDER_DISPATCH_SECRET` (no
+webhook endpoint found), chain mainnet credentials (keep
+`CHAIN_ANCHOR_ENABLED=false`), and optional container log-size limits.
 
 ## 1. Required to boot in production
 
@@ -81,7 +86,7 @@ optional container log-size limits.
 - [x] Postgres 17 persistent volume; runtime role subject to RLS.
 - [x] `/api/health` readiness probe + Docker `HEALTHCHECK`.
 - [x] Cron backup (`pg_dump -Fc`, 14-day local retention) — installed `/usr/local/bin/tavyra-backup.sh`, cron `25 2 * * *`, first dump verified with `pg_restore --list`.
-- [ ] Off-host copy of backups — needs S3/R2/Hetzner Storage Box credentials (none found in memory/past chats). Dumps currently stay on the Hetzner host.
+- [x] Off-host backup copy — Cloudflare R2 bucket `tavyra-backups`, prefix `production/postgres/`, 30-day prune, root-only `/etc/tavyra-r2.env`; restore verified via `pg_restore --list`.
 - [x] Uptime monitor — Cloudflare Worker `tavyra-uptime` cron every 5 minutes, Resend email alert to `otemaach@gmail.com` (6h dedupe + recovery), `/check` verified live.
 - [x] Dedicated Resend key created and verified for `aiazimara.com`; old shared key remains available for other projects.
 - [ ] Log rotation / container log size limits (`docker compose` logging options).

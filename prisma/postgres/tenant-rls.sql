@@ -82,7 +82,9 @@ BEGIN
   FOREACH t IN ARRAY ARRAY[
     'IntegrationConnector','IntegrationEvent','WebhookEndpoint',
     'WebhookDelivery','SyncCursor','ExternalIdMap','MappingProfile',
-    'CommandReceipt','McpServer','A2AAgent','IntegrationAudit','ProofBatch'
+    'CommandReceipt','McpServer','A2AAgent','IntegrationAudit','ProofBatch',
+    'CaseComment','CaseTag','CaseEvidence','CaseLink','CaseFeedback',
+    'SavedView','SlaPolicy'
   ] LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);

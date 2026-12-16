@@ -43,6 +43,7 @@ export const ROUTES: RouteDef[] = [
   { id: "intake", label: "Signal intake", href: "/app/intake", crumbs: ["TAVYRA", "Signals", "Intake"], permission: "intake.submit" },
   { id: "cases", label: "Case directory", href: "/app/cases", crumbs: ["TAVYRA", "Signals", "Case directory"], permission: "cases.view" },
   { id: "operations", label: "Operations workspace", href: "/app/operations", crumbs: ["TAVYRA", "Operations", "Workspace"], permission: "ops.view" },
+  { id: "workflow", label: "Relay Workspace", href: "/app/workflow", crumbs: ["TAVYRA", "Operations", "Relay Workspace"], permission: "ops.view" },
   { id: "fleet", label: "Agent fleet", href: "/app/agents", crumbs: ["TAVYRA", "Operations", "Agent fleet"], permission: "ops.view" },
   { id: "proof", label: "Proof ledger & integrations", href: "/app/proof", crumbs: ["TAVYRA", "Operations", "Proof ledger"], permission: "ops.view" },
   { id: "governance", label: "Jurisdictional governance", href: "/app/governance", crumbs: ["TAVYRA", "Operations", "Governance"], permission: "ops.view" },
@@ -51,6 +52,9 @@ export const ROUTES: RouteDef[] = [
   { id: "relay3d", label: "Living Relay 3D", href: "/app/relay3d", crumbs: ["TAVYRA", "Intelligence", "Relay engine"], permission: "relay.view" },
   { id: "transparency", label: "Public transparency", href: "/app/transparency", crumbs: ["TAVYRA", "Public", "Transparency"], permission: "transparency.view" },
   { id: "accessibility", label: "Accessibility statement", href: "/accessibility", crumbs: ["TAVYRA", "Public", "Accessibility"], public: true },
+  { id: "status", label: "System status", href: "/status", crumbs: ["TAVYRA", "Public", "Status"], public: true },
+  { id: "privacy", label: "Privacy & retention", href: "/privacy", crumbs: ["TAVYRA", "Public", "Privacy"], public: true },
+  { id: "judge", label: "Judge briefing", href: "/judge", crumbs: ["TAVYRA", "Public", "Judge briefing"], public: true },
 
   // Administration — commandant only. Spec §19 names these /design-system/*.
   { id: "admin/access", label: "Access control", href: "/design-system/access", crumbs: ["Administration", "Identity", "Access control"], permission: "ds.author", admin: true },

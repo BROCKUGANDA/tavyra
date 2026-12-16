@@ -12,6 +12,7 @@ import { apiProblem, apiSuccess } from "@/lib/api-response";
 import { newWorkflowContext, startRun, recordStep, finishRun } from "@/lib/agents/run-recorder";
 import { resolveLlmProvider, LlmUnavailableError } from "@/lib/agents/llm-provider";
 import { isUsableAssist } from "@/lib/agents/contracts";
+import { computeSlaDueAt, deterministicClarifyingQuestions, sanitizeTags, textSimilarity } from "@/lib/relay-intel";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -53,6 +54,20 @@ export interface CasePayload {
   checksum?: string | null;
   riskScore: number;
   duplicateOfRef?: string | null;
+  assignedToId?: string | null;
+  assignedTeam?: string | null;
+  dueAt?: string | null;
+  archivedAt?: string | null;
+  escalatedAt?: string | null;
+  reopenedCount?: number;
+  severityOverride?: string | null;
+  language?: string | null;
+  sentiment?: string | null;
+  suggestedCategory?: string | null;
+  categoryConfidence?: number | null;
+  duplicateScore?: number | null;
+  resolutionOutcome?: string | null;
+  resolutionEvidenceRef?: string | null;
   stage: string;
   status: string;
   priority: string;
@@ -66,6 +81,7 @@ export interface CasePayload {
   createdAt: string;
   updatedAt: string;
   events: CaseEventPayload[];
+  tags?: Array<{ id: string; tag: string; createdAt: string }>;
 }
 
 type CaseRecord = {
@@ -74,15 +90,24 @@ type CaseRecord = {
   checksum: string | null; riskScore: number; duplicateOfRef: string | null; stage: string;
   status: string; priority: string; proposal: string | null; approvalStatus: string | null;
   approvedBy: string | null; approvedAt: Date | null; executedAt: Date | null; resolution: string | null;
+  assignedToId?: string | null; assignedTeam?: string | null; dueAt?: Date | null; archivedAt?: Date | null;
+  escalatedAt?: Date | null; reopenedCount?: number; severityOverride?: string | null;
+  language?: string | null; sentiment?: string | null; suggestedCategory?: string | null;
+  categoryConfidence?: number | null; duplicateScore?: number | null;
+  resolutionOutcome?: string | null; resolutionEvidenceRef?: string | null;
   receipt: { id: string; adapter: string; externalRef: string; status: string; detail: string; createdAt: Date } | null;
   createdAt: Date; updatedAt: Date;
   events: Array<{ id: string; sequence: number | null; actor: string; action: string; detail: string | null; tool: string | null; previousHash: string | null; hash: string | null; createdAt: Date }>;
+  tags?: Array<{ id: string; tag: string; createdAt: Date }>;
 };
 
 function serialize(caseRecord: CaseRecord): CasePayload {
   return {
     ...caseRecord,
     description: caseRecord.description ?? null,
+    dueAt: caseRecord.dueAt?.toISOString() ?? null,
+    archivedAt: caseRecord.archivedAt?.toISOString() ?? null,
+    escalatedAt: caseRecord.escalatedAt?.toISOString() ?? null,
     approvedAt: caseRecord.approvedAt?.toISOString() ?? null,
     executedAt: caseRecord.executedAt?.toISOString() ?? null,
     receipt: caseRecord.receipt ? { ...caseRecord.receipt, createdAt: caseRecord.receipt.createdAt.toISOString() } : null,
@@ -93,6 +118,7 @@ function serialize(caseRecord: CaseRecord): CasePayload {
       detail: event.detail ?? null,
       createdAt: event.createdAt.toISOString(),
     })),
+    tags: caseRecord.tags?.map((tag) => ({ ...tag, createdAt: tag.createdAt.toISOString() })),
   };
 }
 
@@ -112,6 +138,7 @@ const caseInputSchema = z.object({
   channel: z.string().trim().min(2).max(80),
   description: z.string().trim().max(4000).optional().default(""),
   privacyProtected: z.boolean().default(true),
+  tags: z.array(z.string().trim().max(32)).max(12).optional().default([]),
 }).strict();
 
 
@@ -166,12 +193,43 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const limit = Math.min(100, Math.max(1, Number(params.get("limit") ?? "100") || 100));
     const cursor = params.get("cursor") ?? undefined;
+    const q = (params.get("q") ?? "").trim();
+    const stage = params.get("stage")?.trim();
+    const priority = params.get("priority")?.trim();
+    const category = params.get("category")?.trim();
+    const tag = params.get("tag")?.trim();
+    const archived = params.get("archived");
+    const assignedTo = params.get("assignedTo")?.trim();
+    const sla = params.get("sla")?.trim();
+    const sort = params.get("sort")?.trim();
+    const order = params.get("order") === "asc" ? "asc" as const : "desc" as const;
+    const where: Record<string, unknown> = { ownerId: session.accountId };
+    if (q) {
+      where.OR = [
+        { title: { contains: q, mode: "insensitive" } },
+        { description: { contains: q, mode: "insensitive" } },
+        { ref: { contains: q, mode: "insensitive" } },
+        { location: { contains: q, mode: "insensitive" } },
+      ];
+    }
+    if (stage) where.stage = stage;
+    if (priority) where.priority = priority;
+    if (category) where.category = category;
+    if (tag) where.tags = { some: { tag } };
+    if (assignedTo) where.assignedToId = assignedTo;
+    if (archived === "true") where.archivedAt = { not: null };
+    if (archived === "false") where.archivedAt = null;
+    if (sla === "overdue") where.dueAt = { lt: new Date() };
+    if (sla === "open") where.stage = { notIn: ["resolved"] };
+    const orderBy = sort && ["createdAt", "updatedAt", "dueAt", "riskScore", "ref", "priority"].includes(sort)
+      ? [{ [sort]: order }, { id: "desc" as const }]
+      : [{ createdAt: "desc" as const }, { id: "desc" as const }];
     const rows = await db.case.findMany({
-      where: { ownerId: session.accountId },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      where,
+      orderBy,
       take: limit + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true },
+      include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true, tags: true },
     });
     const page = rows.slice(0, limit);
     const nextCursor = rows.length > limit ? page.at(-1)?.id ?? null : null;
@@ -222,7 +280,7 @@ export async function POST(request: Request) {
 
     const replay = await db.case.findFirst({
       where: { ownerId: session.accountId, submissionKey: idempotencyKey },
-      include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true },
+      include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true, tags: true },
     });
     if (replay) return respond({ case: serialize(replay) });
 
@@ -281,9 +339,16 @@ export async function POST(request: Request) {
       take: 100,
       select: { ref: true, title: true, checksum: true },
     });
-    const duplicate = recent.find((candidate) =>
-      candidate.checksum === agent.checksum || candidate.title.trim().toLowerCase() === agent.title.trim().toLowerCase()
-    );
+    const scored = recent
+      .map((candidate) => ({
+        candidate,
+        score: candidate.checksum === agent.checksum || candidate.title.trim().toLowerCase() === agent.title.trim().toLowerCase()
+          ? 1
+          : textSimilarity(`${agent.title} ${agent.description}`, candidate.title),
+      }))
+      .sort((a, b) => b.score - a.score);
+    const duplicate = scored.find((entry) => entry.score >= 0.6)?.candidate;
+    const duplicateScore = scored[0]?.score ?? 0;
 
     // Optional GIS tool (off by default): when TAVYRA_GEOCODE_ENABLED=true the
     // agent resolves the report location via the host-allowlisted Nominatim
@@ -338,17 +403,24 @@ export async function POST(request: Request) {
           checksum: agent.checksum,
           riskScore: agent.riskScore,
           duplicateOfRef: duplicate?.ref ?? null,
+          duplicateScore,
+          language: agent.language.code,
+          sentiment: agent.sentiment.label,
+          suggestedCategory: agent.suggestedCategory.category,
+          categoryConfidence: agent.suggestedCategory.confidence,
+          dueAt: computeSlaDueAt(new Date(), agent.category, agent.priority),
           stage: "evidence-review",
           status: "Evidence review",
           priority: agent.priority,
           eventCount: 0,
+          tags: { create: sanitizeTags(parsed.data.tags).map((tag) => ({ tag })) },
         },
         update: {},
       });
       if (claim.id !== caseId) {
         return tx.case.findUniqueOrThrow({
           where: { id: claim.id },
-          include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true },
+          include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true, tags: true },
         });
       }
 
@@ -369,6 +441,7 @@ export async function POST(request: Request) {
         { actor: "SERA", action: "Signal received", tool: "intake.receive", detail: `SHA-256 ${agent.checksum}; channel ${agent.channel}; ${agent.script} script detected.` },
         { actor: "SERA", action: "Normalized and privacy-checked", tool: "report.normalize", detail: `${agent.normalizedChanges} field(s) normalized; ${agent.redactions} personal value(s) redacted.` },
         { actor: "ORIN", action: `Classified — ${agent.category}`, tool: "incident.classify", detail: `Priority ${agent.priority}; risk ${agent.riskScore}/100${agent.reasons.length ? `; signals: ${agent.reasons.join(", ")}` : "; no urgent keywords detected"}.` },
+        { actor: "ORIN", action: "Language and sentiment assessed", tool: "intelligence.assess", detail: `Language ${agent.language.label} (${Math.round(agent.language.confidence * 100)}%); sentiment ${agent.sentiment.label}; suggested category ${agent.suggestedCategory.category} (${Math.round(agent.suggestedCategory.confidence * 100)}%).` },
         ...(geocodeDetail
           ? [{ actor: "VERA", action: "Location geocoded", tool: "gis.geocode", detail: geocodeDetail }]
           : []),
@@ -391,7 +464,7 @@ export async function POST(request: Request) {
           latestEventHash: events.at(-1)?.hash ?? null,
           events: { create: events.map(({ caseId: _caseId, ...event }) => event) },
         },
-        include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true },
+        include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true, tags: true },
       });
     });
 
@@ -409,17 +482,29 @@ export async function POST(request: Request) {
     });
     await finishRun(runCtx, { status: "SUCCEEDED" });
 
+    const deterministicQuestions = deterministicClarifyingQuestions({
+      location: agent.location,
+      description: agent.description,
+      category: agent.category,
+    });
+    const allQuestions = [...new Set([...clarificationQuestions, ...deterministicQuestions])];
     return respond(
-      clarificationQuestions.length
-        ? { case: serialize(created), clarificationQuestions }
-        : { case: serialize(created) },
+      allQuestions.length
+        ? { case: serialize(created), clarificationQuestions: allQuestions, intelligence: {
+            language: agent.language, sentiment: agent.sentiment, suggestedCategory: agent.suggestedCategory,
+            riskBreakdown: agent.riskBreakdown, redactionBreakdown: agent.redactionBreakdown,
+          } }
+        : { case: serialize(created), intelligence: {
+            language: agent.language, sentiment: agent.sentiment, suggestedCategory: agent.suggestedCategory,
+            riskBreakdown: agent.riskBreakdown, redactionBreakdown: agent.redactionBreakdown,
+          } },
       201,
     );
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       const replay = await db.case.findFirst({
         where: { ownerId: session.accountId, submissionKey: idempotencyKey },
-        include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true },
+        include: { events: { orderBy: { createdAt: "desc" }, take: 8 }, receipt: true, tags: true },
       });
       if (replay) return respond({ case: serialize(replay) });
       return respond({ error: "The reference could not be allocated — retry with the same submission key." }, 409);

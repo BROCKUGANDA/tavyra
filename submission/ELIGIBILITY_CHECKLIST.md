@@ -75,7 +75,8 @@ have shown a December 2026 vs January 2027 registration-close discrepancy.
       from the public GitHub main branch (no reliance on the developer
       machine's `node_modules` or `.next`), 16 Dec 2026.
 - [x] `bun run build:tokens && bun run typecheck && bun run lint && bun run test`
-      green (**296 tests**); `bun run test:e2e` green (**70 tests**);
+      green (**315 tests**, 40 files after the 16 Dec Relay Workspace release);
+      `bun run test:e2e` green (**70 tests**);
       production smoke on the live build 16 Dec 2026: `/` 200 (SSR, no
       canvas), `/api/health` 200 `status: ok` version 1.1.0 `database: ok`,
       unauth `/api/cases` → 401, `/api/relay/dataset` → 401; one-click tour

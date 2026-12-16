@@ -16,8 +16,22 @@ Live: **https://tavyra.aiazimara.com**
   (WebM: [`submission/TAVYRA_Pitch_Demo.webm`](submission/TAVYRA_Pitch_Demo.webm))
 - **Pitch deck:** [`submission/TAVYRA_Pitch_Deck.pptx`](submission/TAVYRA_Pitch_Deck.pptx)
 - **Judge pack:** [`submission/JUDGE_READY_PACK.md`](submission/JUDGE_READY_PACK.md)
+  · **Judge briefing:** <https://tavyra.aiazimara.com/judge>
+  · **Status:** <https://tavyra.aiazimara.com/status>
+  · **Privacy:** <https://tavyra.aiazimara.com/privacy>
+- **Relay Workspace (100 new features):** [`docs/FEATURES.md`](docs/FEATURES.md)
+  · **API reference:** [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md)
+  · **OpenAPI:** <https://tavyra.aiazimara.com/api/openapi>
   · **Deployment:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
   · **Production config:** [`docs/PRODUCTION_CONFIG.md`](docs/PRODUCTION_CONFIG.md)
+
+The **Relay Workspace** (`/app/workflow`) adds SLA triage, assignments,
+escalation, archive/reopen, comments, evidence metadata, case links, reporter
+feedback, printable dossiers, bulk actions, saved views, policy simulation,
+integrity verification, advanced analytics, agent-run explorer, derived
+notifications and audit trail across the API and UI. Production backups are
+synced nightly to **Cloudflare R2** (`tavyra-backups`, 30-day retention) and
+verified for restore with `pg_restore --list`.
 
 ## How it works
 
@@ -88,7 +102,7 @@ Required environment (see `.env.example` and `docs/PRODUCTION_CONFIG.md`):
 bun run build:tokens # token build + 84-pair WCAG 2.2 AA contrast audit
 bun run typecheck    # tsc --noEmit
 bun run lint         # eslint
-bun run test         # vitest — 296 tests (unit + integration + benchmark)
+bun run test         # vitest — 315 tests (unit + integration + benchmark)
 bun run test:e2e     # playwright — 70 tests (lifecycle, quality, visual baselines)
 bun run build        # production build (standalone output)
 node scripts/prod-smoke.mjs https://tavyra.aiazimara.com
@@ -103,8 +117,9 @@ on synthetic cases — internal validation, not field-impact data).
 | Path | What |
 |---|---|
 | `src/app/` | Next.js app router shell + API routes (cases, session, operations, integrations, chain, webhooks) |
-| `src/lib/agent-pipeline.ts` | The deterministic intake agent (normalize · redact · classify · checksum) |
-| `src/lib/case-events.ts` | Append-only hash-chained case events + verification |
+| `src/lib/agent-pipeline.ts` + `src/lib/relay-intel.ts` | The deterministic intake agent (normalize · redact · classify · checksum · language, sentiment, category suggestion, similarity, SLA) |
+| `src/lib/case-events.ts` + `src/lib/case-export.ts` | Append-only hash-chained case events, checksum verification, CSV/JSON/dossier exports |
+| `src/lib/policy-engine.ts` | Versioned 13-policy registry and action simulation for governed operations |
 | `src/lib/server-auth.ts` | HMAC-signed sessions (HttpOnly, SameSite, Secure in prod) |
 | `src/lib/integrations/` | Integration Fabric: connectors, governed execution, vault, webhooks, MCP/A2A registries |
 | `src/lib/chain/` | Proof Relay: Merkle batches, Ethereum/Solana publishers (gated) |
@@ -112,8 +127,8 @@ on synthetic cases — internal validation, not field-impact data).
 | `prisma/schema.prisma` | Members, cases/events, integration fabric, chain tables |
 | `blockchain/` | Solidity registry + Solana program + cross-language proof engine |
 | `docs/` | Design system, accessibility, integrations, edge cases, championship audit, deployment, production config |
-| `deploy/hetzner/` | Production Docker Compose stack + env template + Traefik labels |
-| `submission/` | Pitch deck, 52s demo video, summary report, eligibility checklist, judge pack |
+| `deploy/hetzner/` + `scripts/r2-backup.mjs` | Production Docker Compose stack, nightly Postgres + Cloudflare R2 backup pipeline, env template, Traefik labels |
+| `submission/` | Pitch deck, 52s demo video (also embedded on `/` and `/judge`), summary report, eligibility checklist, judge pack |
 
 ## Honest status
 

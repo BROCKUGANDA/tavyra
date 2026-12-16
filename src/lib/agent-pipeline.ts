@@ -1,4 +1,14 @@
 import { createHash } from "node:crypto";
+import {
+  detectLanguage,
+  detectSentiment,
+  redactPersonalDataDetailed,
+  suggestCategory,
+  type CategorySuggestion,
+  type LanguageDetection,
+  type RedactionBreakdown,
+  type SentimentResult,
+} from "./relay-intel";
 
 export interface CaseAgentInput {
   title: string;
@@ -22,6 +32,11 @@ export interface CaseAgentResult {
   script: string;
   redactions: number;
   normalizedChanges: number;
+  language: LanguageDetection;
+  sentiment: SentimentResult;
+  suggestedCategory: CategorySuggestion;
+  riskBreakdown: Array<{ reason: string; weight: number }>;
+  redactionBreakdown: RedactionBreakdown;
 }
 
 const URGENT_TERMS: Array<[RegExp, number, string]> = [
@@ -51,19 +66,8 @@ export function normalizeText(value: string): { value: string; changes: number }
 }
 
 export function redactPersonalData(value: string): { value: string; redactions: number } {
-  let redactions = 0;
-  const redacted = value
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, () => {
-      redactions += 1;
-      return "[email redacted]";
-    })
-    .replace(/(?:\+?\d[\d\s().-]{7,}\d)/g, (candidate) => {
-      const digits = candidate.replace(/\D/g, "");
-      if (digits.length < 8 || digits.length > 15) return candidate;
-      redactions += 1;
-      return "[phone redacted]";
-    });
-  return { value: redacted, redactions };
+  const detailed = redactPersonalDataDetailed(value);
+  return { value: detailed.value, redactions: detailed.total };
 }
 
 export function detectScript(value: string): string {
@@ -78,22 +82,29 @@ export function classifyRisk(input: Pick<CaseAgentInput, "title" | "description"
   priority: "routine" | "elevated" | "critical";
   riskScore: number;
   reasons: string[];
+  factors: Array<{ reason: string; weight: number }>;
 } {
   const text = `${input.title} ${input.description}`;
   const reasons: string[] = [];
+  const factors: Array<{ reason: string; weight: number }> = [];
   let score = 0;
   for (const [pattern, weight, reason] of URGENT_TERMS) {
     if (pattern.test(text)) {
       score += weight;
-      reasons.push(reason);
+      if (!reasons.includes(reason)) reasons.push(reason);
+      factors.push({ reason, weight });
     }
   }
-  if (/\b(safety|health|infrastructure|security)\b/i.test(input.category)) score += 10;
+  if (/\b(safety|health|infrastructure|security)\b/i.test(input.category)) {
+    score += 10;
+    factors.push({ reason: "safety-sensitive category", weight: 10 });
+  }
   score = Math.min(100, score);
   return {
     priority: score >= 70 ? "critical" : score >= 35 ? "elevated" : "routine",
     riskScore: score,
     reasons,
+    factors,
   };
 }
 
@@ -106,11 +117,12 @@ export function runIntakeAgent(input: CaseAgentInput): CaseAgentResult {
   const normalizedChanges = [title, category, location, channel, description]
     .reduce((total, field) => total + field.changes, 0);
 
-  const protectedTitle = input.privacyProtected ? redactPersonalData(title.value) : { value: title.value, redactions: 0 };
-  const protectedCategory = input.privacyProtected ? redactPersonalData(category.value) : { value: category.value, redactions: 0 };
-  const protectedLocation = input.privacyProtected ? redactPersonalData(location.value) : { value: location.value, redactions: 0 };
-  const protectedChannel = input.privacyProtected ? redactPersonalData(channel.value) : { value: channel.value, redactions: 0 };
-  const protectedDescription = input.privacyProtected ? redactPersonalData(description.value) : { value: description.value, redactions: 0 };
+  const emptyBreakdown = (value: string): RedactionBreakdown => ({ email: 0, phone: 0, identifier: 0, total: 0, value });
+  const protectedTitle = input.privacyProtected ? redactPersonalDataDetailed(title.value) : emptyBreakdown(title.value);
+  const protectedCategory = input.privacyProtected ? redactPersonalDataDetailed(category.value) : emptyBreakdown(category.value);
+  const protectedLocation = input.privacyProtected ? redactPersonalDataDetailed(location.value) : emptyBreakdown(location.value);
+  const protectedChannel = input.privacyProtected ? redactPersonalDataDetailed(channel.value) : emptyBreakdown(channel.value);
+  const protectedDescription = input.privacyProtected ? redactPersonalDataDetailed(description.value) : emptyBreakdown(description.value);
 
   const normalizedCase = {
     title: protectedTitle.value,
@@ -120,6 +132,15 @@ export function runIntakeAgent(input: CaseAgentInput): CaseAgentResult {
     description: protectedDescription.value,
   };
   const risk = classifyRisk(normalizedCase);
+  const fullText = `${normalizedCase.title} ${normalizedCase.description}`;
+  const redactionBreakdown: RedactionBreakdown = {
+    email: [protectedTitle, protectedCategory, protectedLocation, protectedChannel, protectedDescription].reduce((total, field) => total + field.email, 0),
+    phone: [protectedTitle, protectedCategory, protectedLocation, protectedChannel, protectedDescription].reduce((total, field) => total + field.phone, 0),
+    identifier: [protectedTitle, protectedCategory, protectedLocation, protectedChannel, protectedDescription].reduce((total, field) => total + field.identifier, 0),
+    total: 0,
+    value: "",
+  };
+  redactionBreakdown.total = redactionBreakdown.email + redactionBreakdown.phone + redactionBreakdown.identifier;
 
   return {
     ...normalizedCase,
@@ -127,9 +148,13 @@ export function runIntakeAgent(input: CaseAgentInput): CaseAgentResult {
     riskScore: risk.riskScore,
     priority: risk.priority,
     reasons: risk.reasons,
-    script: detectScript(`${normalizedCase.title} ${normalizedCase.description}`),
-    redactions: [protectedTitle, protectedCategory, protectedLocation, protectedChannel, protectedDescription]
-      .reduce((total, field) => total + field.redactions, 0),
+    script: detectScript(fullText),
+    redactions: redactionBreakdown.total,
     normalizedChanges,
+    language: detectLanguage(fullText),
+    sentiment: detectSentiment(fullText),
+    suggestedCategory: suggestCategory(fullText, normalizedCase.category),
+    riskBreakdown: risk.factors,
+    redactionBreakdown,
   };
 }

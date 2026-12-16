@@ -170,9 +170,9 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (id: string) => voi
       {/* Administration shortcuts */}
       <section aria-label="Administration" className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {[
+          { id: "workflow", icon: "ops-task-checks", title: "Relay Workspace", body: "SLA triage queue, assignments, comments, evidence, policy simulation and printable dossiers." },
           { id: "admin/access", icon: "gov-hierarchy", title: "Access control", body: "Identity directory and the role × permission matrix — the RBAC contract." },
           { id: "admin/assets", icon: "evidence-seal", title: "Asset registry", body: "Provenance ledger for every original brand and interface asset." },
-          { id: "operations", icon: "ops-clipboard", title: "Operations workspace", body: "The full relay operations composition, approvals and traces." },
         ].map((q) => (
           <TvCard key={q.id} as="article" elevation="low" padding="p-5" className="group flex flex-col gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-[var(--tvy-radius-lg)] border border-line bg-[var(--tvy-color-surface-workspace)] text-accent-text">
@@ -514,7 +514,8 @@ export function OperatorDashboard({ onNavigate }: { onNavigate: (id: string) => 
       </section>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <TvButton variant="primary" icon="ops-clipboard" onClick={() => onNavigate("operations")}>Open the full operations workspace</TvButton>
+        <TvButton variant="primary" icon="ops-task-checks" onClick={() => onNavigate("workflow")}>Open the Relay Workspace</TvButton>
+        <TvButton variant="secondary" icon="ops-clipboard" onClick={() => onNavigate("operations")}>Open the full operations workspace</TvButton>
         <TvButton variant="ghost" icon="geo-globe" onClick={() => onNavigate("relay3d")}>Living Relay 3D</TvButton>
       </div>
     </DashFrame>

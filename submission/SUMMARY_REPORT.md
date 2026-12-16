@@ -148,6 +148,10 @@ Deterministic (non-LLM) intake reasoning; work-order execution is real only
 where an operator configures the dispatch webhook (simulation adapter
 otherwise, labelled as such); blockchain anchoring undeployed; single-node
 Postgres 17 deployment with RLS on Hetzner today (tavyra_app runtime role);
-keyword urgency is lexicon-based (improving via
-the evaluation corpus); names/exact addresses are not auto-redacted.
+keyword urgency is lexicon-based (improving via the evaluation corpus);
+names/exact addresses are not auto-redacted. The Relay Workspace adds 100
+enumerated features (`docs/FEATURES.md`: SLA triage, assignments, evidence
+metadata, comments, feedback, printable dossiers, bulk actions, saved views,
+policy simulation, advanced analytics, agent-run explorer, audit trail) and
+nightly backups replicate to Cloudflare R2 with a verified restore.
 Each limitation has a funded roadmap item above rather than a footnote.
