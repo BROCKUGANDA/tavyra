@@ -1,0 +1,12 @@
+{
+  "primaryLockup": "tavyra-logo-horizontal.svg",
+  "secondaryLockup": "tavyra-logo-stacked.svg",
+  "wordmark": "tavyra-logotype.svg",
+  "symbol": "tavyra-symbol.svg",
+  "compact": "tavyra-compact.svg",
+  "appIcon": "tavyra-app-icon.svg",
+  "monochrome": ["tavyra-symbol.svg", "tavyra-symbol-duotone-dark.svg", "tavyra-symbol-duotone-light.svg"],
+  "clearSpace": "0.5x symbol height on all sides",
+  "minimumSizes": { "symbolPx": 20, "horizontalLockupWidthPx": 120, "stackedLockupWidthPx": 64 },
+  "incorrectUse": ["rotation", "non-token recolouring", "stretching", "outlines", "drop shadows", "animation outside the motion engine"]
+}

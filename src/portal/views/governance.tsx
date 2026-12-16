@@ -6,14 +6,14 @@
  * and the policy set that constrains what agents may see and do. Authority is
  * enforced at the platform layer — a policy without enforcement is decoration.
  */
-import { DataGrid, type GridColumn } from "@/ds/data";
-import { TvBadge, TvCard, TvButton } from "@/ds/primitives";
+import { DataGrid, type GridColumn } from "@tavyra/components/data";
+import { TvBadge, TvCard, TvButton } from "@tavyra/components/primitives";
 import { TavyraIcon } from "@tavyra/icons";
 import { RelayGlyph } from "@tavyra/glyphs";
-import { useToast } from "@/ds/overlays";
-import { useHaptics } from "@/ds/haptics";
+import { useToast } from "@tavyra/components/overlays";
+import { useHaptics } from "@tavyra/haptics";
 import { DEMO_JURISDICTIONS, DEMO_POLICIES, DEMO_DATA_LABEL, type DemoJurisdiction } from "@/lib/demo-data";
-import { ViewFrame } from "./foundation-views";
+import { ViewFrame } from "@tavyra/layouts/ViewFrame";
 
 const KIND_META: Record<DemoJurisdiction["kind"], { icon: string; label: string }> = {
   municipality: { icon: "juris-district", label: "Municipality" },

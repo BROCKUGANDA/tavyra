@@ -1,16 +1,46 @@
+TAVYRA Source-Available Commercial Licence 1.0
+
 Copyright (c) 2026 TAVYRA (AI Azimara). All rights reserved.
 
-TAVYRA — including its source code, design system, brand assets, fonts,
-documentation and the Proof Relay components in this repository — is
-proprietary software.
+This repository is publicly available for transparency, evaluation and
+competition review. The copyright holder retains all right, title and
+interest in the software, design system, brand assets, documentation and
+the Proof Relay components, including the exclusive rights to sell, license,
+distribute, sublicense, host and commercially exploit them.
 
-No permission is granted to use, copy, modify, merge, publish, distribute,
-sublicense, or sell copies of this software or its assets, in whole or in
-part, without prior written permission from the copyright holder.
+1. Evaluation licence
+
+Permission is granted, free of charge, to any person obtaining a copy of
+this software and associated documentation, to view, clone and run it solely
+for non-commercial evaluation, testing and competition judging. Contributions
+submitted to the project are accepted under a perpetual, worldwide,
+royalty-free licence to the copyright holder.
+
+2. Commercial restrictions
+
+Without a prior written commercial licence from the copyright holder, you
+may not:
+
+  a. use the software in production or in any commercial, revenue-generating
+     or fee-charging activity;
+  b. offer the software or any derivative as a hosted, managed or
+     software-as-a-service offering;
+  c. sell, resell, sublicense, distribute, publish or transfer the software
+     or derivative works;
+  d. modify, adapt, translate or create derivative works for any commercial
+     purpose;
+  e. remove or alter this licence or any proprietary notice.
+
+Non-commercial evaluation modifications are permitted locally but may not be
+distributed or deployed.
+
+3. Third-party components and trademarks
 
 Third-party open-source components remain under their own licences; see
-docs/IP_POSITION.md for the inventory. Nothing here restricts rights granted
-by those licences.
+docs/IP_POSITION.md for the inventory. Nothing in this licence restricts
+rights granted by those licences. No trademark or branding rights are granted.
+
+4. No warranty
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
@@ -19,3 +49,5 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Commercial licensing enquiries: licensing@aiazimara.com

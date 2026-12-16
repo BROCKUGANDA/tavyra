@@ -3,16 +3,17 @@
  * TAVYRA design-system portal — library views:
  * Icons · Glyphs · Motion · 3D Living Relay
  */
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ICON_CATEGORIES, ICONS, ICON_SIZES, TavyraIcon } from "@tavyra/icons";
 import { GLYPHS, RelayGlyph, AGENT_GLYPHS } from "@tavyra/glyphs";
+import brandUsage from "@tavyra/brand/usage.json";
 import {
   SectionHeading, TvCard, TvButton, TvBadge, TvSegmented, TokenChip, TvSwitch, TvIconButton, cx,
-} from "@/ds/primitives";
-import { useTavyraPrefs } from "@/ds/theme";
-import { useMotion, EASING, DURATION } from "@/ds/motion";
-import { ViewFrame } from "./foundation-views";
+} from "@tavyra/components/primitives";
+import { useTavyraPrefs } from "@tavyra/theme";
+import { useMotion, EASING, DURATION } from "@tavyra/motion";
+import { ViewFrame } from "@tavyra/layouts/ViewFrame";
 
 /* =================================== ICONS =================================== */
 
@@ -162,11 +163,12 @@ export function GlyphsView() {
         <TvCard elevation="low" className="flex flex-col gap-3">
           <h3 className="tvy-h4">Usage rules</h3>
           <ul className="flex flex-col gap-2 text-[13px] text-ink-2">
-            <li>· Clear space: 0.5× symbol height on all sides.</li>
-            <li>· Minimum sizes: symbol 20px, horizontal lockup 120px width, stacked 64px.</li>
-            <li>· Mono variants inherit currentColor; duotone variants are fixed-token pairs.</li>
-            <li>· Incorrect use: rotation, recolouring outside tokens, stretching, outlines, drop shadows, animation timing outside the motion engine.</li>
+            <li>· Primary lockup: <code className="tvy-mono-s">{brandUsage.primaryLockup}</code> · secondary: <code className="tvy-mono-s">{brandUsage.secondaryLockup}</code> · wordmark: <code className="tvy-mono-s">{brandUsage.wordmark}</code>.</li>
+            <li>· Clear space: {brandUsage.clearSpace}.</li>
+            <li>· Minimum sizes: symbol {brandUsage.minimumSizes.symbolPx}px, horizontal lockup {brandUsage.minimumSizes.horizontalLockupWidthPx}px width, stacked {brandUsage.minimumSizes.stackedLockupWidthPx}px.</li>
+            <li>· Mono variants inherit currentColor ({brandUsage.monochrome.join(", ")}); duotone variants are fixed-token pairs.</li>
             <li>· The emblem is never replaced by raster exports — SVG source is canonical.</li>
+            <li>· Licence: TAVYRA original artwork — authored geometry, all rights reserved.</li>
           </ul>
           <div className="flex flex-wrap gap-4 rounded-[var(--tvy-radius-md)] bg-[var(--tvy-color-surface-sunken)] p-4">
             <div className="flex flex-col items-center gap-1">
@@ -180,6 +182,26 @@ export function GlyphsView() {
               </div>
               <span className="tvy-micro text-ink-3">clear space 0.5× (shown)</span>
             </div>
+          </div>
+          <div>
+            <h4 className="tvy-label text-ink-2">INCORRECT USE — NEVER</h4>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {[
+                { label: "rotation", style: { transform: "rotate(18deg)" } as CSSProperties },
+                { label: "stretching", style: { transform: "scaleX(1.35)" } as CSSProperties },
+                { label: "non-token recolouring", style: undefined, cls: "text-crit" },
+                { label: "outlines", style: undefined, cls: "rounded-full border-2 border-crit p-1" },
+                { label: "drop shadows", style: undefined, cls: "tvy-shadow-high rounded-full" },
+              ].map((m) => (
+                <div key={m.label} className="flex flex-col items-center gap-2 rounded-[var(--tvy-radius-md)] border border-crit/40 bg-crit-bg p-3 text-center">
+                  <span aria-hidden className={cx("inline-flex text-ink-2", m.cls)} style={m.style}>
+                    <EmblemMarkDemo size={30} />
+                  </span>
+                  <TvBadge tone="danger">✗ {m.label}</TvBadge>
+                </div>
+              ))}
+            </div>
+            <p className="tvy-micro mt-2 text-ink-3">Full rule list: {brandUsage.incorrectUse.join(" · ")}.</p>
           </div>
         </TvCard>
       </section>
@@ -357,7 +379,8 @@ export function MotionView() {
             ["Navigation", "Route transitions · workspace changes · contextual panels"],
             ["Data", "Counter updates · graph updates · progress · live events"],
             ["Agent", "Activation · reasoning stages · tool execution · approval · completion · failure"],
-            ["3D", "Globe rotation · node focus · camera · network expansion"],
+             ["3D", "Globe rotation · node focus · camera · network expansion · topographic transitions"],
+            ["3D presets", "globeRotation · nodeFocus · cameraMove · networkExpand · topographicShift (exported from patterns / RELAY_MOTION)"],
             ["Reduced motion", "Static scenes · short functional transitions only · full information preserved"],
           ].map(([k, v]) => (
             <div key={k} className="flex gap-3 border-b border-line-subtle py-1.5">

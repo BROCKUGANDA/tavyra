@@ -5,9 +5,9 @@
  * Every transaction state reflects the honest database record.
  */
 import { useCallback, useEffect, useState } from "react";
-import { TvButton, TvBadge, TvCard, EmptyState as BaseEmptyState } from "@/ds/primitives";
-import { useToast as useBaseToast } from "@/ds/overlays";
-import { ViewFrame } from "./foundation-views";
+import { TvButton, TvBadge, TvCard, EmptyState as BaseEmptyState } from "@tavyra/components/primitives";
+import { useToast as useBaseToast } from "@tavyra/components/overlays";
+import { ViewFrame } from "@tavyra/layouts/ViewFrame";
 
 function EmptyState({ title, description }: { title: string; description: string }) {
   return <BaseEmptyState title={title} body={description} />;

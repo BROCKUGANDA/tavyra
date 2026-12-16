@@ -7,10 +7,10 @@
  * first-value activation (submit a signal, see the case in the registry).
  * Every step states what it does and completes only when actually done.
  */
-import { TvBadge, TvButton, TvCard, TvProgress, cx } from "@/ds/primitives";
+import { TvBadge, TvButton, TvCard, TvProgress, cx } from "@tavyra/components/primitives";
 import { TavyraIcon } from "@tavyra/icons";
 import { RelayGlyph } from "@tavyra/glyphs";
-import { useHaptics } from "@/ds/haptics";
+import { useHaptics } from "@tavyra/haptics";
 import { useChecklist, type ChecklistState } from "@/lib/tour-progress";
 import { useSession } from "@/lib/rbac";
 

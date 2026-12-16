@@ -1,0 +1,16 @@
+/* ============================================================
+   TAVYRA — token-driven gradient utilities
+   Source tokens: packages/tavyra-design-system/tokens/themes/*.json (gradient.*)
+   ============================================================ */
+@layer components {
+  .tvy-grad-abyss        { background-image: var(--tvy-gradient-abyssmineral); }
+  .tvy-grad-atmosphere   { background-image: var(--tvy-gradient-porcelainatmosphere); }
+  .tvy-grad-signal       { background-image: var(--tvy-gradient-livingsignal); }
+  .tvy-grad-resolution   { background-image: var(--tvy-gradient-relayresolution); }
+  .tvy-grad-intelligence { background-image: var(--tvy-gradient-intelligencefield); }
+  .tvy-grad-mineral      { background-image: var(--tvy-gradient-mineraldepth); }
+  .tvy-grad-topographic  { background-image: var(--tvy-gradient-topographic); }
+  .tvy-grad-verification { background-image: var(--tvy-gradient-verification); }
+  .tvy-grad-flow         { background-image: var(--tvy-gradient-networkflow); }
+  .tvy-grad-alert        { background-image: var(--tvy-gradient-alertcontrolled); }
+}

@@ -4,26 +4,15 @@
  * Overview · Foundations · Themes · Colors · Typography
  */
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { THEMES, THEME_NAMES, PRIMITIVES, type TavyraThemeName } from "@tavyra/generated/tokens";
+import { THEMES, THEME_NAMES, type TavyraThemeName } from "@tavyra/generated/tokens";
 import { TavyraIcon, ICON_COUNT } from "@tavyra/icons";
 import { GLYPHS } from "@tavyra/glyphs";
 import {
   SectionHeading, TvCard, TvBadge, TvSegmented, TvButton, TvSwitch, TokenChip, cx,
-} from "@/ds/primitives";
-import { useTavyraPrefs } from "@/ds/theme";
-import { EmblemMark, Wordmark } from "@/ds/navigation";
-
-const VIEW_TRANSITION = {
-  initial: { opacity: 0, y: 10 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.24, ease: [0, 0, 0.2, 1] as const },
-};
-
-export function ViewFrame({ children }: { children: React.ReactNode }) {
-  const { motionEnabled } = useTavyraPrefs();
-  return <motion.div {...(motionEnabled ? VIEW_TRANSITION : { initial: false, animate: { opacity: 1, y: 0 }, transition: { duration: 0 } })} className="flex flex-col gap-10">{children}</motion.div>;
-}
+} from "@tavyra/components/primitives";
+import { useTavyraPrefs } from "@tavyra/theme";
+import { EmblemMark, Wordmark } from "@tavyra/components/navigation";
+import { ViewFrame } from "@tavyra/layouts/ViewFrame";
 
 /* ================================= OVERVIEW ================================= */
 
@@ -63,7 +52,7 @@ export function OverviewView({ onNavigate }: { onNavigate: (v: string) => void }
           </p>
           <div className="flex flex-wrap gap-2">
             <TvButton variant="primary" icon="nav-route" onClick={() => onNavigate("foundations")}>Explore foundations</TvButton>
-            <TvButton variant="accentOutline" icon="agent-core" onClick={() => onNavigate("relay3d")}>See the Living Relay</TvButton>
+            <TvButton variant="accentOutline" icon="agent-core" onClick={() => onNavigate("admin/3d")}>See the Living Relay</TvButton>
             <TvButton variant="secondary" icon="evidence-chain" onClick={() => onNavigate("assets")}>Asset provenance</TvButton>
           </div>
         </div>
@@ -303,7 +292,7 @@ export function ThemesView() {
             <div className="flex flex-wrap gap-1.5">
               {["surface-canvas", "surface-panel", "surface-elevated", "surface-sunken"].map((s) => (
                 <div key={s} className="flex flex-col items-center gap-1">
-                  <div className="h-9 w-9 rounded-[var(--tvy-radius-sm)] border border-line-subtle" style={{ background: `var(--tvy-${s.replace("-", ".")})`.replace(".canvas", "-canvas").replace(".panel", "-panel").replace(".elevated", "-elevated").replace(".sunken", "-sunken") }} />
+                  <div className="h-9 w-9 rounded-[var(--tvy-radius-sm)] border border-line-subtle" style={{ background: `var(--tvy-color-${s})` }} />
                   <span className="tvy-micro text-ink-3">{s.split("-")[1]}</span>
                 </div>
               ))}
@@ -344,9 +333,11 @@ function ratio(a: string, b: string): number {
 const COLOR_GROUPS = ["color.surface", "color.text", "color.border", "color.action", "color.status", "color.signal", "color.chart", "color.map"];
 
 export function ColorsView() {
-  const { theme } = useTavyraPrefs();
+  const { theme, setTheme } = useTavyraPrefs();
+  const [copied, setCopied] = useState<string | null>(null);
   const vars = THEMES[theme];
-  const get = (role: string) => vars[role];
+  const keyFor = (role: string) => role.split(".").join("-").toLowerCase();
+  const get = (role: string) => vars[keyFor(role)] ?? "";
 
   const keyPairs = [
     ["color.text.primary", "color.surface.panel", 4.5],
@@ -357,16 +348,97 @@ export function ColorsView() {
     ["color.chart.series1", "color.surface.canvas", 3],
   ] as const;
 
+  const byGroup = new Map<string, Array<[string, string]>>();
+  for (const [key, value] of Object.entries(vars)) {
+    if (!key.startsWith("color-")) continue;
+    const group = key.split("-")[1] ?? "other";
+    const list = byGroup.get(group) ?? [];
+    list.push([key, value]);
+    byGroup.set(group, list);
+  }
+
+  const copyToken = (key: string) => {
+    const text = `var(--tvy-${key})`;
+    void navigator.clipboard?.writeText(text).then(() => setCopied(key)).catch(() => undefined);
+  };
+
   return (
-    <>
+    <ViewFrame>
       <SectionHeading eyebrow="SEMANTIC TOKENS · LIVE" title="Colors">
-        Roles describe meaning — never component names.
+        Roles describe meaning — never component names. Inspect every resolved colour token for the active theme
+        and verify live contrast ratios against the same values components consume.
       </SectionHeading>
+
       <TvCard elevation="low" className="flex flex-col gap-4">
-        <h3 className="tvy-h4">Live contrast verification</h3>
-        <p className="tvy-micro text-ink-3">card-1</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="tvy-h4">Token inspector — {theme.toUpperCase()}</h3>
+          <TvSegmented
+            label="Inspect theme"
+            value={theme}
+            onChange={(t) => setTheme(t as TavyraThemeName)}
+            options={THEME_NAMES.map((n) => ({ value: n, label: n.toUpperCase() }))}
+          />
+        </div>
+        <p className="tvy-body-s text-ink-3">Click any token to copy its CSS custom-property reference.</p>
+        <div className="flex flex-col gap-5">
+          {[...byGroup.entries()].map(([group, entries]) => (
+            <section key={group} aria-label={`${group} tokens`} className="flex flex-col gap-2">
+              <h4 className="tvy-label text-ink-2">{group}</h4>
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
+                {entries.map(([key, value]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => copyToken(key)}
+                    className="flex items-center gap-2.5 rounded-[var(--tvy-radius-md)] border border-line-subtle px-2.5 py-2 text-left transition-colors hover:bg-[var(--tvy-color-action-ghost)] focus-visible:outline-2 focus-visible:outline-[var(--tvy-color-focus-ring)]"
+                  >
+                    <span aria-hidden className="h-6 w-6 shrink-0 rounded-[var(--tvy-radius-xs)] border border-line-subtle" style={{ background: `var(--tvy-${key})` }} />
+                    <span className="min-w-0 flex-1">
+                      <span className="tvy-mono-s block truncate text-ink-2">--tvy-{key}</span>
+                      <span className="tvy-micro block truncate text-ink-3">{value}{copied === key ? " · copied" : ""}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
       </TvCard>
-    </>
+
+      <TvCard elevation="low" className="flex flex-col gap-3">
+        <h3 className="tvy-h4">Live contrast verification — {theme.toUpperCase()}</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-[13px]" aria-label="Live contrast verification">
+            <thead>
+              <tr className="border-b border-line-subtle">
+                <th scope="col" className="tvy-label py-2 text-ink-3">Foreground role</th>
+                <th scope="col" className="tvy-label py-2 text-ink-3">Background role</th>
+                <th scope="col" className="tvy-label py-2 text-ink-3">Ratio</th>
+                <th scope="col" className="tvy-label py-2 text-ink-3">Required</th>
+                <th scope="col" className="tvy-label py-2 text-ink-3">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {keyPairs.map(([fgRole, bgRole, minimum]) => {
+                const fg = get(fgRole);
+                const bg = get(bgRole);
+                const value = ratio(fg, bg);
+                const ok = Number.isFinite(value) && value >= minimum;
+                return (
+                  <tr key={`${fgRole}-${bgRole}`} className="border-b border-line-subtle last:border-0">
+                    <td className="tvy-mono-s py-2 pr-3 text-ink-2">{fgRole}</td>
+                    <td className="tvy-mono-s py-2 pr-3 text-ink-2">{bgRole}</td>
+                    <td className="tvy-num py-2 pr-3 text-ink">{value.toFixed(2)}</td>
+                    <td className="tvy-num py-2 pr-3 text-ink-3">{minimum}:1</td>
+                    <td className="py-2"><TvBadge tone={ok ? "success" : "danger"}>{ok ? "PASS" : "FAIL"}</TvBadge></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </TvCard>
+    </ViewFrame>
   );
 }
 

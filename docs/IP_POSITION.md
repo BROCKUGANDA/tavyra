@@ -10,7 +10,7 @@ final position before the entity is formed in Dubai.
 |---|---|
 | Code, design system, brand assets | Created in-house for TAVYRA by the team. No third-party code was copied into the agent, design system or proof engine. |
 | Copyright holder | **Recorded default:** TAVYRA (AI Azimara), as written in `LICENSE`. Replace with the Dubai legal entity once formed. |
-| Repository licence | **Decided (default):** proprietary, all rights reserved (`LICENSE`). Flip to an OSS licence deliberately if that is ever wanted; `package.json` is `private: true`. |
+| Repository licence | **Source-available commercial licence** (`LICENSE`): public for transparency/evaluation/competition review; copyright holder retains exclusive commercial rights including sale, distribution, sublicensing and hosted-service use. Commercial use requires a written licence; `package.json` remains `private: true` and declares `SEE LICENSE IN LICENSE`. |
 | Trademark | **OPEN** — TAVYRA wordmark/emblem search and filing not done. |
 | Team assignments | **OPEN** — contributor IP assignment (each team member → lead entity) should be signed before finals. |
 
@@ -42,8 +42,9 @@ Full transitive licence texts are in each package under `node_modules/`; the
 
 ## Before submission
 
-- [x] Repository licence recorded: proprietary, all rights reserved (`LICENSE`,
-      copyright TAVYRA (AI Azimara)); confirm the holder once the entity exists.
+- [x] Repository licence recorded: source-available commercial licence (`LICENSE`,
+      copyright TAVYRA (AI Azimara)) with all commercial rights retained;
+      confirm the holder once the entity exists.
 - [ ] Run a trademark search for "TAVYRA" (UAE + international classes of interest).
 - [ ] Sign contributor IP assignments with every team member.
 - [ ] Keep the OSS notices above in the pitch/summary report (already in §9).

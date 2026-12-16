@@ -26,7 +26,7 @@ export interface IconMeta {
   keywords?: string[];
 }
 
-const s = { fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const s = { fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const fill = { fill: "currentColor" } as const;
 
 /** Hand-authored master paths, keyed by stable identifier. */
@@ -280,7 +280,7 @@ const PATHS: Record<string, ReactElement> = {
     <g {...s}>
       <rect x="4.5" y="4" width="15" height="16" rx="2" />
       <path d="M8 9h8M8 12.5h8M8 16h4.5" strokeWidth={1.5} />
-      <circle cx="16.5" cy="16.5" r="3.5" fill="var(--tvy-color-surface-panel, #0D2831)" stroke="currentColor" strokeWidth={1.4} />
+      <circle cx="16.5" cy="16.5" r="3.5" fill="var(--tvy-color-surface-panel)" stroke="currentColor" strokeWidth={1.4} />
       <path d="m18.7 18.7 1.8 1.8" strokeWidth={1.4} />
     </g>
   ),
@@ -564,6 +564,13 @@ const PATHS: Record<string, ReactElement> = {
     <g {...s} strokeWidth={1.5}>
       <rect x="3" y="7" width="18" height="10" rx="2" />
       <path d="M6.5 10.5h.01M9.5 10.5h.01M12.5 10.5h.01M15.5 10.5h.01M18 10.5h-.01M6.5 13.5h.01M18 13.5h-.01M9 13.5h6" strokeWidth={1.8} strokeLinecap="round" />
+    </g>
+  ),
+
+  /* --------------------------------- system -------------------------------- */
+  "sys-close": (
+    <g {...s}>
+      <path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" />
     </g>
   ),
 };

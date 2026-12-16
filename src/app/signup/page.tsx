@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { RouteSkeleton } from "@/ds/loading";
+import { RouteSkeleton } from "@tavyra/patterns/loading";
 import { useAppNavigate } from "@/portal/app-shell";
 import { Providers } from "@/portal/providers";
 

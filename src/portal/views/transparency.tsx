@@ -7,12 +7,12 @@
  * agent queues, connector credentials, case workflows — stay private by
  * contract, and this page says so in plain language.
  */
-import { ResolutionCard, FinalityIndicator, ProofAnchorCard } from "@/ds/domain";
-import { TvBadge, TvButton, TvCard, EmptyState } from "@/ds/primitives";
+import { ResolutionCard, FinalityIndicator, ProofAnchorCard } from "@tavyra/components/domain";
+import { TvBadge, TvButton, TvCard, EmptyState } from "@tavyra/components/primitives";
 import { TavyraIcon } from "@tavyra/icons";
 import { RelayGlyph } from "@tavyra/glyphs";
-import { useHaptics } from "@/ds/haptics";
-import { useTavyraPrefs } from "@/ds/theme";
+import { useHaptics } from "@tavyra/haptics";
+import { useTavyraPrefs } from "@tavyra/theme";
 import { DEMO_CASES, DEMO_CONNECTORS, DEMO_PROOF_BATCHES, DEMO_DATA_LABEL } from "@/lib/demo-data";
 
 export function TransparencyView({ onNavigate }: { onNavigate: (id: string) => void }) {

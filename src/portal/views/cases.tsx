@@ -15,21 +15,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DataGrid, SearchPanel, Timeline, type GridColumn,
-} from "@/ds/data";
+} from "@tavyra/components/data";
 import {
   ChainOfCustodyPanel, EvidenceCard, ProofRelayTimeline, ResolutionCard, VerificationReceipt,
-} from "@/ds/domain";
-import { TvBadge, TvButton, TvCard, EmptyState, TvSegmented, cx } from "@/ds/primitives";
+} from "@tavyra/components/domain";
+import { TvBadge, TvButton, TvCard, EmptyState, TvSegmented, cx } from "@tavyra/components/primitives";
 import { TavyraIcon } from "@tavyra/icons";
 import { RelayGlyph } from "@tavyra/glyphs";
-import { useHaptics } from "@/ds/haptics";
+import { useHaptics } from "@tavyra/haptics";
 import { useSession } from "@/lib/rbac";
 import { verifyCaseChain } from "@/lib/operations-store";
 import { listMemberCases, type RegistryCase, type RegistryCaseEvent } from "@/lib/cases-store";
 import {
   DEMO_CASES, DEMO_CUSTODY, DEMO_EVIDENCE, DEMO_PROOF_STAGES, DEMO_TIMELINE, DEMO_TRACE, DEMO_DATA_LABEL,
 } from "@/lib/demo-data";
-import { AgentExecutionTrace } from "@/ds/domain";
+import { AgentExecutionTrace } from "@tavyra/components/domain";
+import { MobileCaseWorkspace } from "@tavyra/layouts/mobile/MobileCaseWorkspace";
+import { useMediaQuery } from "@tavyra/layouts/useMediaQuery";
 
 type CaseFilter = "all" | "mine" | "active" | "resolved";
 
@@ -104,6 +106,8 @@ export function CasesView() {
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(DEMO_CASES[0]?.id ?? null);
   const [reloadToken, setReloadToken] = useState(0);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const isMobile = useMediaQuery("(max-width: 1279px)");
   const [chainState, setChainState] = useState<{ valid: boolean; eventCount: number; brokenSequence?: number | null } | null>(null);
   const [registryError, setRegistryError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -164,58 +168,9 @@ export function CasesView() {
     { key: "confidence", header: "Confidence", render: (r) => <span className="tvy-num text-ink">{r.mine ? "—" : `${Math.round(r.confidence * 100)}%`}</span>, sortValue: (r) => r.confidence },
   ];
 
-  const mineCount = rows.filter((r) => r.mine).length;
-
-  return (
-    <div className="flex flex-col gap-8">
-      {/* Header + honesty label */}
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="tvy-micro text-ink-3">CASE REGISTRY</p>
-          <h1 className="tvy-h2 text-ink">Case directory</h1>
-          <p className="tvy-body-s mt-1 max-w-[72ch] text-ink-2">
-            Every signal that passes intake becomes a case with a permanent reference. Your own submissions persist in the
-            platform store under your account; the wider directory demonstrates the full relay life cycle.
-          </p>
-        </div>
-        <TvBadge tone="warning" dot>{DEMO_DATA_LABEL}</TvBadge>
-      </header>
-
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="min-w-[260px] flex-1 max-w-[420px]">
-          <SearchPanel value={query} onChange={setQuery} placeholder="Search by reference, title or category…" />
-        </div>
-        <TvSegmented label="Filter cases" options={FILTERS} value={filter} onChange={(v) => { setFilter(v); haptic("selection"); }} />
-        <TvBadge tone="neutral" icon="ops-clipboard">{cases.length} of {rows.length} cases{mineCount > 0 ? ` · ${mineCount} yours` : ""}</TvBadge>
-        {loading && <TvBadge tone="info" dot>syncing your registry…</TvBadge>}
-      </div>
-
-      {registryError && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--tvy-radius-md)] border border-warn-line bg-warn-bg px-4 py-2.5">
-          <p className="text-[12.5px] text-ink">{registryError}</p>
-          <TvButton variant="secondary" size="sm" icon="int-sync" onClick={() => { setLoading(true); setReloadToken((value) => value + 1); }}>Retry registry sync</TvButton>
-        </div>
-      )}
-
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        {/* Directory grid */}
-        <TvCard elevation="low" className="flex flex-col gap-3 xl:col-span-2">
-          <DataGrid
-            ariaLabel="Case directory"
-            caption="Case directory — select a row to open the case record"
-            columns={cols}
-            rows={cases}
-            loading={loading && filter === "mine"}
-            onRowClick={(r) => { setSelectedId(r.id); setChainState(null); haptic("selection"); }}
-            selectedId={selected?.id}
-            empty={{ title: "No cases match", body: filter === "mine" ? "You have not filed any cases yet — submit a signal through the intake console." : "Adjust the search or filter to widen the view." }}
-          />
-        </TvCard>
-
-        {/* Selected case record */}
-        {selected && !(loading && filter === "mine") ? (
-          <TvCard elevation="medium" padding="p-6" className="flex flex-col gap-5">
+  const selectedCard =
+    selected && !(loading && filter === "mine") ? (
+<TvCard elevation="medium" padding="p-6" className="flex flex-col gap-5">
             <header>
               <p className="tvy-mono-s text-ink-3">{selected.ref}</p>
               <h2 className="tvy-h3 mt-1 text-ink">{selected.title}</h2>
@@ -290,8 +245,65 @@ export function CasesView() {
               </>
             )}
           </TvCard>
-        ) : (
-          <EmptyState icon="note-inbox" title="Select a case" body="Choose a case from the directory to open its full record." />
+    ) : (
+      <EmptyState icon="note-inbox" title="Select a case" body="Choose a case from the directory to open its full record." />
+    );
+
+  const mineCount = rows.filter((r) => r.mine).length;
+
+  return (
+    <div className="flex flex-col gap-8">
+      {/* Header + honesty label */}
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="tvy-micro text-ink-3">CASE REGISTRY</p>
+          <h1 className="tvy-h2 text-ink">Case directory</h1>
+          <p className="tvy-body-s mt-1 max-w-[72ch] text-ink-2">
+            Every signal that passes intake becomes a case with a permanent reference. Your own submissions persist in the
+            platform store under your account; the wider directory demonstrates the full relay life cycle.
+          </p>
+        </div>
+        <TvBadge tone="warning" dot>{DEMO_DATA_LABEL}</TvBadge>
+      </header>
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-[260px] flex-1 max-w-[420px]">
+          <SearchPanel value={query} onChange={setQuery} placeholder="Search by reference, title or category…" />
+        </div>
+        <TvSegmented label="Filter cases" options={FILTERS} value={filter} onChange={(v) => { setFilter(v); haptic("selection"); }} />
+        <TvBadge tone="neutral" icon="ops-clipboard">{cases.length} of {rows.length} cases{mineCount > 0 ? ` · ${mineCount} yours` : ""}</TvBadge>
+        {loading && <TvBadge tone="info" dot>syncing your registry…</TvBadge>}
+      </div>
+
+      {registryError && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--tvy-radius-md)] border border-warn-line bg-warn-bg px-4 py-2.5">
+          <p className="text-[12.5px] text-ink">{registryError}</p>
+          <TvButton variant="secondary" size="sm" icon="int-sync" onClick={() => { setLoading(true); setReloadToken((value) => value + 1); }}>Retry registry sync</TvButton>
+        </div>
+      )}
+
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        {/* Directory grid */}
+        <TvCard elevation="low" className="flex flex-col gap-3 xl:col-span-2">
+          <DataGrid
+            ariaLabel="Case directory"
+            caption="Case directory — select a row to open the case record"
+            columns={cols}
+            rows={cases}
+            loading={loading && filter === "mine"}
+            onRowClick={(r) => { setSelectedId(r.id); setChainState(null); haptic("selection"); if (isMobile) setMobileOpen(true); }}
+            selectedId={selected?.id}
+            empty={{ title: "No cases match", body: filter === "mine" ? "You have not filed any cases yet — submit a signal through the intake console." : "Adjust the search or filter to widen the view." }}
+          />
+        </TvCard>
+
+        {/* Selected case record — desktop aside + dedicated mobile workspace */}
+        <div className="hidden flex-col gap-4 xl:flex">{selectedCard}</div>
+        {selected && !(loading && filter === "mine") && (
+          <MobileCaseWorkspace open={mobileOpen} onOpenChange={setMobileOpen} title={selected.ref}>
+            {selectedCard}
+          </MobileCaseWorkspace>
         )}
       <p className="sr-only" aria-live="polite">{selected ? `Selected case ${selected.ref}: ${selected.title}` : "No case selected"}</p>
       </section>

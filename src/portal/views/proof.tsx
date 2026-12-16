@@ -11,12 +11,12 @@ import { useState } from "react";
 import {
   ChainIdentity, ConnectorCard, FinalityIndicator, MerkleProofViewer, ProofAnchorCard,
   TransactionTimeline, WebhookInspector,
-} from "@/ds/domain";
-import { TvBadge, TvCard, TvSegmented } from "@/ds/primitives";
+} from "@tavyra/components/domain";
+import { TvBadge, TvCard, TvSegmented } from "@tavyra/components/primitives";
 import { TavyraIcon } from "@tavyra/icons";
-import { useHaptics } from "@/ds/haptics";
+import { useHaptics } from "@tavyra/haptics";
 import { DEMO_CONNECTORS, DEMO_MERKLE, DEMO_PROOF_BATCHES, DEMO_WEBHOOK, DEMO_DATA_LABEL } from "@/lib/demo-data";
-import { ViewFrame } from "./foundation-views";
+import { ViewFrame } from "@tavyra/layouts/ViewFrame";
 
 type ProofTab = "anchors" | "merkle" | "connectors" | "webhook";
 

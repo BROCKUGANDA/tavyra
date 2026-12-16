@@ -8,20 +8,21 @@
  */
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { ChartPanel } from "@tavyra/charts/ChartPanel";
 import {
-  MetricCard, DataGrid, ChartPanel, Timeline, TrendIndicator, type GridColumn, type Metric,
-} from "@/ds/data";
+  MetricCard, DataGrid, Timeline, TrendIndicator, type GridColumn, type Metric,
+} from "@tavyra/components/data";
 import {
   ActionApprovalPanel, AgentIdentityCard, ProofAnchorCard, FinalityIndicator, ChainIdentity,
-  ResolutionCard, ConnectorCard, VerificationReceipt, IntegrationStatusBadge, AgentTaskPanel,
-} from "@/ds/domain";
-import { AgentExecutionTrace } from "@/ds/domain";
-import { TvBadge, TvButton, TvCard, TvSwitch, TvSegmented, EmptyState, cx } from "@/ds/primitives";
+  ResolutionCard, ConnectorCard, VerificationReceipt, IntegrationStatus, AgentTaskPanel,
+} from "@tavyra/components/domain";
+import { AgentExecutionTrace } from "@tavyra/components/domain";
+import { TvBadge, TvButton, TvCard, TvSwitch, TvSegmented, EmptyState, cx } from "@tavyra/components/primitives";
 import { TavyraIcon } from "@tavyra/icons";
 import { RelayGlyph } from "@tavyra/glyphs";
-import { useTavyraPrefs, THEME_LABELS } from "@/ds/theme";
-import { useToast } from "@/ds/overlays";
-import { useHaptics } from "@/ds/haptics";
+import { useTavyraPrefs, THEME_LABELS } from "@tavyra/theme";
+import { useToast } from "@tavyra/components/overlays";
+import { useHaptics } from "@tavyra/haptics";
 import {
   DEMO_DATA_LABEL, DEMO_DATA_NOTE, DEMO_AGENTS, DEMO_CASES, DEMO_CONNECTORS, DEMO_PROOF_BATCHES,
   DEMO_TREND, DEMO_CATEGORY_LOAD, DEMO_TIMELINE, DEMO_TRACE,
@@ -30,7 +31,7 @@ import {
   useSession, ROLE_META, ROLE_PERMISSIONS, PERMISSION_LABELS, type TavyraPermission,
 } from "@/lib/rbac";
 import { listMemberCases, type RegistryCase } from "@/lib/cases-store";
-import { DemoCountdown, UpsellCard } from "@/ds/gating";
+import { DemoCountdown, UpsellCard } from "@tavyra/patterns/gating";
 import { TourChecklist, MemberChecklist } from "./checklist";
 import type { TavyraThemeName } from "@tavyra/generated/tokens";
 
@@ -648,7 +649,7 @@ export function ViewerDashboard({ onNavigate }: { onNavigate: (id: string) => vo
           {DEMO_CONNECTORS.map((c) => (
             <li key={c.name} className="flex items-center justify-between gap-2 rounded-[var(--tvy-radius-md)] border border-line-subtle bg-[var(--tvy-color-surface-workspace)] px-3 py-2">
               <span className="min-w-0 truncate text-[13px] text-ink-2">{c.name}</span>
-              <IntegrationStatusBadge state={c.state} />
+              <IntegrationStatus state={c.state} />
             </li>
           ))}
         </ul>

@@ -3,11 +3,12 @@ import { useMemo, useState } from "react";
 import { LandingView } from "./landing";
 import { useAppNavigate } from "./app-shell";
 import { useSession, ROLE_META } from "@/lib/rbac";
-import { CommandPalette, useCommandPalette } from "@/ds/navigation";
-import { useTavyraPrefs, THEME_LABELS } from "@/ds/theme";
-import { useToast } from "@/ds/overlays";
+import { CommandPalette, useCommandPalette } from "@tavyra/components/navigation";
+import { useTavyraPrefs, THEME_LABELS } from "@tavyra/theme";
+import { useToast } from "@tavyra/components/overlays";
 import { ROUTES, hrefFor } from "@/lib/route-permissions";
-import type { CommandDef } from "@/ds/navigation";
+import { SkipLink } from "@tavyra/accessibility/SkipLink";
+import type { CommandDef } from "@tavyra/components/navigation";
 
 /**
  * Landing route body (Phase 4): real `/` with the ⌘K palette wired —
@@ -62,7 +63,7 @@ export function LandingPage() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-canvas">
-      <a href="#tvy-main" className="tvy-skip-link">Skip to main content</a>
+      <SkipLink />
       <main id="tvy-main" className="tvy-scrollbox relative flex-1" tabIndex={-1} aria-label="TAVYRA platform">
         <LandingView onNavigate={navigate} onOpenPalette={() => setPaletteOpen(true)} user={user} />
       </main>

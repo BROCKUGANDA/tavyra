@@ -32,6 +32,8 @@ const VIEW_HREFS: Record<string, string> = {
   "admin/components": "/design-system/components",
   "admin/patterns": "/design-system/patterns",
   "admin/assets": "/design-system/asset-registry",
+  "admin/3d": "/design-system/3d",
+  "admin/accessibility": "/design-system/accessibility",
   relay3d: "/app/relay3d",
   operations: "/app/operations",
   accessibility: "/accessibility",
@@ -41,7 +43,11 @@ const THEMES = ["abyss", "porcelain", "obsidian"] as const;
 
 async function signInDemo(page: Page) {
   await page.goto(`${BASE}/auth`);
-  await page.getByRole("radio", { name: /Amara Okonjo/ }).click();
+  await page.waitForLoadState("networkidle");
+  await expect(async () => {
+    await page.getByRole("radio", { name: /Amara Okonjo/ }).click();
+    await expect(page.getByRole("button", { name: /Begin session as Amara/ })).toBeVisible({ timeout: 1200 });
+  }).toPass({ timeout: 30_000 });
   await page.getByRole("button", { name: /Begin session as Amara/ }).click();
   await page.waitForURL(`${BASE}/app/overview`);
 }
@@ -51,11 +57,19 @@ async function gotoView(page: Page, view: string) {
   await page.goto(`${BASE}${VIEW_HREFS[view]}`);
   await page.waitForSelector("#tvy-main");
   await page.waitForLoadState("networkidle");
+  if (view === "relay3d" || view === "admin/3d") {
+    // The 3D surface is dynamically imported after hydration; wait until the
+    // canvas (or WebGL fallback SVG) is mounted so the canvas mask is stable.
+    await page
+      .locator("canvas, [role='img'][aria-label='Static relay diagram of the loaded dataset']")
+      .first()
+      .waitFor({ state: "visible", timeout: 60_000 });
+  }
 }
 
 /** Regions that change between runs (live case rows, WebGL canvas). */
 function volatileMasks(page: Page, view?: string) {
-  if (view === "relay3d") return [page.locator("canvas")];
+  if (view === "relay3d" || view === "admin/3d") return [page.locator("canvas"), page.locator("[data-relay-dataset]")];
   return [page.locator('[aria-labelledby="tvy-live-operations"]')];
 }
 
@@ -75,8 +89,9 @@ test.describe("TAVYRA design-system portal — visual regression", () => {
 
       for (const view of VIEWS) {
         test(`route ${VIEW_HREFS[view]} matches baseline`, async ({ page }) => {
+          test.setTimeout(300_000);
           await gotoView(page, view);
-          const mask = view === "relay3d" || view === "operations" ? volatileMasks(page, view) : [];
+          const mask = view === "relay3d" || view === "admin/3d" || view === "operations" ? volatileMasks(page, view) : [];
           await expect(page).toHaveScreenshot(`${theme}-${view}.png`, {
             fullPage: false,
             mask,

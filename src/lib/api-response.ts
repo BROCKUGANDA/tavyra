@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import type { TavyraErrorCode } from "@/ds/errors";
+import type { TavyraErrorCode } from "@tavyra/patterns/errors";
 
 /**
  * TAVYRA standard API contracts (PRD §10).

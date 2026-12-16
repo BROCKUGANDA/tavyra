@@ -221,36 +221,45 @@ writeFileSync(resolve(OUT, "tokens.ts"), ts);
 
 /* ------------------------------ contrast audit ---------------------------- */
 
+const SURFACES = [
+  "color.surface.canvas",
+  "color.surface.workspace",
+  "color.surface.panel",
+  "color.surface.elevated",
+  "color.surface.sunken",
+];
+const TEXT_ROLES = [
+  "color.text.primary",
+  "color.text.secondary",
+  "color.text.muted",
+  "color.text.link",
+  "color.text.mono",
+  "color.brand.accentText",
+  "color.status.successFg",
+  "color.status.warningFg",
+  "color.status.dangerFg",
+  "color.status.infoFg",
+];
+const NON_TEXT_ROLES = [
+  "color.signal.incoming",
+  "color.signal.correlated",
+  "color.signal.verified",
+  "color.signal.action",
+  "color.signal.resolved",
+  "color.signal.ai",
+  ...Array.from({ length: 8 }, (_, i) => `color.chart.series${i + 1}`),
+  "color.action.primary",
+  "color.focus.ring",
+];
 const PAIRS = [
-  ["color.text.primary", "color.surface.panel", 4.5, "Body text on panels"],
-  ["color.text.primary", "color.surface.canvas", 4.5, "Body text on canvas"],
-  ["color.text.secondary", "color.surface.panel", 4.5, "Secondary text on panels"],
-  ["color.text.muted", "color.surface.panel", 4.5, "Muted text on panels"],
-  ["color.text.muted", "color.surface.canvas", 4.5, "Muted text on canvas"],
+  ...TEXT_ROLES.flatMap((fg) => SURFACES.map((bg) => [fg, bg, 4.5, `${fg} on ${bg}`])),
   ["color.text.onAccent", "color.action.primary", 4.5, "Text on primary action fill"],
-  ["color.text.link", "color.surface.panel", 4.5, "Link text on panels"],
   ["color.status.successFg", "color.status.successBg", 4.5, "Success text on quiet success"],
   ["color.status.warningFg", "color.status.warningBg", 4.5, "Warning text on quiet warning"],
   ["color.status.dangerFg", "color.status.dangerBg", 4.5, "Danger text on quiet danger"],
   ["color.status.infoFg", "color.status.infoBg", 4.5, "Info text on quiet info"],
-  ["color.status.successFg", "color.surface.panel", 4.5, "Success text on panel"],
-  ["color.status.warningFg", "color.surface.panel", 4.5, "Warning text on panel"],
-  ["color.status.dangerFg", "color.surface.panel", 4.5, "Danger text on panel"],
-  ["color.status.infoFg", "color.surface.panel", 4.5, "Info text on panel"],
-  ["color.chart.series1", "color.surface.canvas", 3.0, "Chart series 1 on canvas"],
-  ["color.chart.series2", "color.surface.canvas", 3.0, "Chart series 2 on canvas"],
-  ["color.chart.series3", "color.surface.canvas", 3.0, "Chart series 3 on canvas"],
-  ["color.chart.series4", "color.surface.canvas", 3.0, "Chart series 4 on canvas"],
-  ["color.chart.series5", "color.surface.canvas", 3.0, "Chart series 5 on canvas"],
-  ["color.chart.series6", "color.surface.canvas", 3.0, "Chart series 6 on canvas"],
-  ["color.chart.series7", "color.surface.canvas", 3.0, "Chart series 7 on canvas"],
-  ["color.chart.series8", "color.surface.canvas", 3.0, "Chart series 8 on canvas"],
-  ["color.action.primary", "color.surface.panel", 3.0, "Primary action fill on panel (non-text)"],
-  ["color.focus.ring", "color.surface.panel", 3.0, "Focus ring on panel (non-text)"],
-  ["color.border.default", "color.surface.panel", 1.5, "Decorative default border on panel"],
+  ...NON_TEXT_ROLES.flatMap((fg) => SURFACES.map((bg) => [fg, bg, 3.0, `${fg} on ${bg} (non-text)`])),
   ["color.border.strong", "color.surface.sunken", 3.0, "Interactive control boundary on sunken fill (non-text)"],
-  ["color.signal.incoming", "color.surface.canvas", 3.0, "Incoming signal on canvas"],
-  ["color.signal.verified", "color.surface.canvas", 3.0, "Verified signal on canvas"],
 ];
 
 const rgbToCss = (rgb) => `rgb(${rgb.map((c) => Math.round(c)).join(",")})`;

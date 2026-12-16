@@ -7,14 +7,14 @@
  * permission-scoped: consequential tools stay behind the human gate.
  */
 import { useState } from "react";
-import { AgentIdentityCard, AgentPermissionPanel, AgentTaskPanel, AgentExecutionTrace } from "@/ds/domain";
-import { TvBadge, TvButton, TvCard, EmptyState } from "@/ds/primitives";
+import { AgentIdentityCard, AgentPermissionPanel, AgentTaskPanel, AgentExecutionTrace } from "@tavyra/components/domain";
+import { TvBadge, TvButton, TvCard, EmptyState } from "@tavyra/components/primitives";
 import { RelayGlyph } from "@tavyra/glyphs";
 import { TavyraIcon } from "@tavyra/icons";
-import { useHaptics } from "@/ds/haptics";
-import { useToast } from "@/ds/overlays";
+import { useHaptics } from "@tavyra/haptics";
+import { useToast } from "@tavyra/components/overlays";
 import { DEMO_AGENTS, DEMO_TRACE, DEMO_DATA_LABEL } from "@/lib/demo-data";
-import { ViewFrame } from "./foundation-views";
+import { ViewFrame } from "@tavyra/layouts/ViewFrame";
 
 const TRACE_STAGE = ["Verify evidence", "Resolve jurisdiction", "Draft proposal", "Policy check", "Human approval"];
 

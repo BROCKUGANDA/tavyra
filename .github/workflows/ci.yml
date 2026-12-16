@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: tavyra_admin
+          POSTGRES_PASSWORD: tavyra_admin
+          POSTGRES_DB: tavyra_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U tavyra_admin -d tavyra_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://tavyra_admin:tavyra_admin@127.0.0.1:5433/tavyra_test
+      TAVYRA_TEST_DATABASE_URL: postgresql://tavyra_admin:tavyra_admin@127.0.0.1:5433/tavyra_test
+      NEXT_PUBLIC_SITE_URL: https://tavyra.aiazimara.com
+      SESSION_SECRET: ci-build-session-secret-0123456789abcdef
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bunx prisma generate
+      - run: bun run build:tokens
+      - run: bun run typecheck
+      - run: bun run lint
+      - run: bun run test
+      - run: bun run build

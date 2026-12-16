@@ -7,12 +7,13 @@
  * for decoration.
  */
 import { useEffect, useState } from "react";
-import { ChartPanel, DataGrid, MetricCard, TrendIndicator, type GridColumn } from "@/ds/data";
-import { VerificationReceipt, IntegrationStatusBadge } from "@/ds/domain";
-import { TvBadge, TvCard, TvSegmented, EmptyState } from "@/ds/primitives";
+import { ChartPanel } from "@tavyra/charts/ChartPanel";
+import { DataGrid, MetricCard, TrendIndicator, type GridColumn } from "@tavyra/components/data";
+import { VerificationReceipt, IntegrationStatus } from "@tavyra/components/domain";
+import { TvBadge, TvCard, TvSegmented, EmptyState } from "@tavyra/components/primitives";
 import { TavyraIcon } from "@tavyra/icons";
 import { RelayGlyph } from "@tavyra/glyphs";
-import { useHaptics } from "@/ds/haptics";
+import { useHaptics } from "@tavyra/haptics";
 import {
   DEMO_CASES, DEMO_CATEGORY_LOAD, DEMO_CONNECTORS, DEMO_TREND, DEMO_DATA_LABEL,
 } from "@/lib/demo-data";
@@ -174,7 +175,7 @@ export function AnalyticsView() {
               {DEMO_CONNECTORS.slice(0, 4).map((c) => (
                 <li key={c.name} className="flex items-center justify-between gap-2 rounded-[var(--tvy-radius-md)] border border-line-subtle bg-[var(--tvy-color-surface-workspace)] px-3 py-2">
                   <span className="min-w-0 truncate text-[13px] text-ink-2">{c.name}</span>
-                  <IntegrationStatusBadge state={c.state} />
+                  <IntegrationStatus state={c.state} />
                 </li>
               ))}
             </ul>

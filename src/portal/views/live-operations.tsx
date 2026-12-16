@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { DataGrid, Timeline, type GridColumn } from "@/ds/data";
-import { TvBadge, TvButton, TvCard, TvTextarea } from "@/ds/primitives";
-import { TvDialog, useToast } from "@/ds/overlays";
-import { useHaptics } from "@/ds/haptics";
+import { DataGrid, Timeline, type GridColumn } from "@tavyra/components/data";
+import { TvBadge, TvButton, TvCard, TvTextarea } from "@tavyra/components/primitives";
+import { TvDialog, useToast } from "@tavyra/components/overlays";
+import { useHaptics } from "@tavyra/haptics";
 import { useSession } from "@/lib/rbac";
 import { actOnCase, listOperationsCases, verifyCaseChain, type CaseAction, type ChainVerification, type OperationsCase } from "@/lib/operations-store";
 

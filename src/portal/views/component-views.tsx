@@ -5,36 +5,79 @@
  */
 import { useState } from "react";
 import { TavyraIcon } from "@tavyra/icons";
-import { ERRORS, ErrorState, OfflineNotice, PermissionDeniedPanel, type TavyraErrorCode } from "@/ds/errors";
+import { ERRORS, ErrorState, OfflineNotice, PermissionDeniedPanel, type TavyraErrorCode } from "@tavyra/patterns/errors";
 import {
   RelayLoader, EvidenceScan, NetworkSync, GeoTileLoading, AgentActivation,
   ProofConstruction, ChainConfirmation, DataReconciliation, RouteSkeleton, OperationLoader, DelayedShow,
-} from "@/ds/loading";
+  LoadingContainer,
+} from "@tavyra/patterns/loading";
+import { LoadingBoundary, NetworkBoundary } from "@tavyra/patterns/boundaries";
 import {
   SectionHeading, TvCard, TvButton, TvBadge, TvInput, TvTextarea, TvSelect, TvField, TvSwitch, TvCheckbox,
   TvSkeleton, ConfidenceMeter, TvProgress, EmptyState, TvSegmented, TokenChip, StatusDot, RelayPulse, cx,
-} from "@/ds/primitives";
+} from "@tavyra/components/primitives";
 import {
   TvDialog, TvDrawer, TvAlert, useToast, TvLongAction,
-} from "@/ds/overlays";
-import { MetricCard, DataGrid, Timeline, ChartPanel, type GridColumn, TrendIndicator } from "@/ds/data";
+} from "@tavyra/components/overlays";
+import { ChartPanel } from "@tavyra/charts/ChartPanel";
+import {
+  MetricCard, DataGrid, Timeline, TrendIndicator, FilterBuilder, EvidenceTable,
+  type GridColumn, type EvidenceRow, type FilterRule,
+} from "@tavyra/components/data";
 import {
   CaseCard, ActionApprovalPanel, ResolutionCard, WorkOrderCard, AgentIdentityCard, AgentExecutionTrace,
   AgentTaskPanel, AgentPermissionPanel, EvidenceCard, ProvenanceTimeline, VerificationReceipt,
-  ChainOfCustodyPanel, EvidenceComparison, ConnectorCard, IntegrationStatusBadge, WebhookInspector,
+  ChainOfCustodyPanel, EvidenceComparison, ConnectorCard, IntegrationStatus, WebhookInspector,
   ChainIdentity, ProofAnchorCard, MerkleProofViewer, TransactionTimeline, FinalityIndicator, ProofRelayTimeline,
-} from "@/ds/domain";
+  CaseWorkspace, EvidenceViewer, ConnectionWizard, MappingStudio, APIExecutionTrace,
+} from "@tavyra/components/domain";
+import {
+  Breadcrumbs, ContextualNavigation, CommandNavigation, WorkspaceSwitcher,
+} from "@tavyra/components/navigation";
+import { Sidebar } from "@tavyra/layouts/Sidebar";
+import { MobileCaseWorkspace } from "@tavyra/layouts/mobile/MobileCaseWorkspace";
+import { MobileApprovalExperience } from "@tavyra/layouts/mobile/MobileApprovalExperience";
+import { MobileNotifications } from "@tavyra/layouts/mobile/MobileNotifications";
+import { MobileEvidenceCapture } from "@tavyra/layouts/mobile/MobileEvidenceCapture";
+import { MobileConnectionMonitor } from "@tavyra/layouts/mobile/MobileConnectionMonitor";
+import type { ApprovalRequest } from "@tavyra/components/domain";
+import { COMPONENT_CONTRACTS } from "@tavyra/documentation/contracts";
 import { ASSET_MANIFEST } from "@/lib/asset-manifest";
 import {
   DEMO_AGENTS, DEMO_CASES, DEMO_PROOF_STAGES, DEMO_EVIDENCE, DEMO_CUSTODY, DEMO_TRACE,
   DEMO_CONNECTORS, DEMO_WEBHOOK, DEMO_PROOF_BATCHES, DEMO_MERKLE, DEMO_TREND, DEMO_CATEGORY_LOAD,
   DEMO_TIMELINE, DEMO_METRICS, DEMO_DATA_LABEL, DEMO_DATA_NOTE,
 } from "@/lib/demo-data";
-import { ViewFrame } from "./foundation-views";
+import { ViewFrame } from "@tavyra/layouts/ViewFrame";
 
 /* ================================ COMPONENTS ================================ */
 
 type CaseRow = { id: string; ref: string; title: string; status: string; priority: string; evidence: number };
+
+const EVIDENCE_ROWS: EvidenceRow[] = DEMO_EVIDENCE.map((e) => ({
+  id: e.id,
+  ref: e.id,
+  kind: e.kind,
+  source: e.source,
+  capturedAt: e.capturedAt,
+  status: e.status === "verified" ? "verified" : e.status === "unverified" ? "pending" : "failed",
+  confidence: "confidence" in e && typeof e.confidence === "number" ? e.confidence : 0.5,
+  checksum: e.checksum,
+}));
+
+const WIZARD_CONNECTORS = DEMO_CONNECTORS.map((c, i) => ({
+  id: `connector-${i}`,
+  name: c.name,
+  vendor: "Demo vendor",
+  category: c.category,
+  state: c.state,
+}));
+
+const TRACE_STEPS = [
+  { id: "s1", label: "Policy check", status: "succeeded" as const, startedAt: "12:15:02", durationMs: 42, receiptId: "RCP-901" },
+  { id: "s2", label: "Connector execution", status: "pending" as const, startedAt: "12:15:03", detail: "Awaiting external acknowledgement" },
+  { id: "s3", label: "Receipt reconciliation", status: "skipped" as const, startedAt: "—" },
+];
 
 export function ComponentsView() {
   const { push } = useToast();
@@ -42,6 +85,15 @@ export function ComponentsView() {
   const [drawer, setDrawer] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [tab, setTab] = useState("compose");
+  const [filterRules, setFilterRules] = useState<FilterRule[]>([
+    { id: "r1", field: "status", operator: "contains", value: "approval" },
+  ]);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [contextNav, setContextNav] = useState("summary");
+  const [mappingNote, setMappingNote] = useState<string | null>(null);
+  const [loadActive, setLoadActive] = useState(false);
+  const [loadNote, setLoadNote] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [switchOn, setSwitchOn] = useState(true);
   const [checked, setChecked] = useState(false);
@@ -204,21 +256,189 @@ export function ComponentsView() {
       <TvDrawer open={drawer} onOpenChange={setDrawer} title="Notifications">
         <div className="flex flex-col gap-2">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="flex items-start gap-2.5 rounded-[var(--tvy-radius-md)] border border-line-subtle p-3">
+            <div key={i} className="flex items-start gap-3 rounded-[var(--tvy-radius-md)] border border-line-subtle p-3">
               <StatusDot tone={i === 1 ? "success" : i === 2 ? "pending" : "neutral"} pulse={i === 1} />
               <div><p className="text-[13px] font-medium text-ink">Notification {i}</p><p className="tvy-micro text-ink-3">12:0{i} · opens the correct destination</p></div>
             </div>
           ))}
         </div>
       </TvDrawer>
+
+      {/* Completion components */}
+      <section className="flex flex-col gap-4">
+        <h3 className="tvy-h3">Completion library — navigation, data, operations, integrations, feedback</h3>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <TvCard elevation="low" className="flex flex-col gap-3">
+            <Breadcrumbs crumbs={["Administration", "Design system", "Components"]} />
+            <div className="h-px bg-[var(--tvy-color-border-divider)]" />
+            <ContextualNavigation
+              title="Case sections"
+              activeId={contextNav}
+              onSelect={setContextNav}
+              items={[
+                { id: "summary", label: "Summary", icon: "ops-clipboard" },
+                { id: "evidence", label: "Evidence", icon: "evidence-scan", badge: "4" },
+                { id: "approval", label: "Approval", icon: "gov-approval" },
+              ]}
+            />
+            <div className="h-px bg-[var(--tvy-color-border-divider)]" />
+            <div className="flex flex-wrap items-center gap-3">
+              <TvButton variant="secondary" size="sm" onClick={() => setWorkspaceOpen((v) => !v)}>Toggle workspace switcher</TvButton>
+              <WorkspaceSwitcher
+                current="command"
+                workspaces={[{ id: "command", label: "Command" }, { id: "operations", label: "Operations" }]}
+                open={workspaceOpen}
+                setOpen={setWorkspaceOpen}
+                onSelect={() => setWorkspaceOpen(false)}
+              />
+            </div>
+            <div className="flex h-48 w-[240px] overflow-hidden rounded-[var(--tvy-radius-md)] border border-line-subtle">
+              <Sidebar label="Primary navigation">
+                <div className="h-full w-[220px] border-r border-line-subtle bg-workspace">
+                  <CommandNavigation
+                    sections={[{ id: "demo", label: "Demo", items: [{ id: "one", label: "Overview", icon: "agent-core" }, { id: "two", label: "Cases", icon: "ops-clipboard" }] }]}
+                    active="one"
+                    onNavigate={() => undefined}
+                    collapsed={false}
+                    onToggle={() => undefined}
+                  />
+                </div>
+              </Sidebar>
+            </div>
+          </TvCard>
+
+          <TvCard elevation="low" className="flex flex-col gap-3">
+            <FilterBuilder
+              fields={[
+                { id: "status", label: "Status", type: "select", options: ["approval", "resolved", "review"] },
+                { id: "priority", label: "Priority", type: "select", options: ["routine", "elevated", "critical"] },
+                { id: "ref", label: "Reference", type: "text" },
+              ]}
+              rules={filterRules}
+              onChange={setFilterRules}
+              onApply={() => push({ title: "Filters applied (demo)", body: `${filterRules.length} rule(s) active.`, tone: "info" })}
+              onClear={() => setFilterRules([])}
+            />
+            <EvidenceTable rows={EVIDENCE_ROWS.slice(0, 3)} caption="Evidence register (demo)" />
+          </TvCard>
+
+          <TvCard elevation="low" className="flex flex-col gap-3">
+            <CaseWorkspace
+              caseRef="TAV-2026-0412"
+              title="Flooded access road after overnight storm"
+              category="Flooding"
+              location="Kampala · Nakawa Division"
+              priority="critical"
+              status="Awaiting approval"
+              privacyProtected
+            >
+              <p className="tvy-body-s text-ink-2">Composed workspace shell — body sections are supplied by the caller.</p>
+              <TvButton variant="secondary" size="sm" icon="nav-route" onClick={() => push({ title: "Open mobile workspace (demo)", tone: "info" })}>Open action</TvButton>
+            </CaseWorkspace>
+            <EvidenceViewer evidence={EVIDENCE_ROWS[0]}>
+              <p className="tvy-body-s text-ink-3">Preview slot: media or document renderer supplied by the consumer.</p>
+            </EvidenceViewer>
+          </TvCard>
+
+          <TvCard elevation="low" className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <TvButton variant="secondary" size="sm" icon="int-plug" onClick={() => setWizardOpen(true)}>Open connection wizard</TvButton>
+              <IntegrationStatus state="connected" />
+            </div>
+            <MappingStudio
+              connectorName="Municipal GIS (demo)"
+              canonicalFields={["kind", "title", "location", "reportedAt"]}
+              initialRules={[{ externalField: "issue_title", canonicalField: "title", transform: "direct" }]}
+              sampleRecord={{ issue_title: "Flooded access road" }}
+              onTest={(record) => setMappingNote(`Dry-run sample: ${JSON.stringify(record)}`)}
+              onSave={() => setMappingNote("Mapping profile saved (demo).")}
+            />
+            {mappingNote && <p role="status" className="tvy-body-s text-ink-2">{mappingNote}</p>}
+            <APIExecutionTrace traceId="trace_7f31c2" steps={TRACE_STEPS} />
+            <div className="flex flex-wrap items-center gap-2">
+              <TvButton variant="secondary" size="sm" onClick={() => { setLoadNote(null); setLoadActive(true); setTimeout(() => { setLoadActive(false); setLoadNote("Operation completed."); }, 900); }}>Start contained load</TvButton>
+              {loadNote && <TvBadge tone="success">{loadNote}</TvBadge>}
+            </div>
+            <LoadingBoundary>
+              <LoadingContainer active={loadActive} label="Contained operation" onCancel={() => { setLoadActive(false); setLoadNote("Operation cancelled."); }}>
+                <p className="tvy-body-s text-ink-2">Contained content ready.</p>
+              </LoadingContainer>
+            </LoadingBoundary>
+          </TvCard>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h3 className="tvy-h3">Component contracts</h3>
+        <p className="tvy-body-s max-w-[76ch] text-ink-2">
+          Every component documents props, variants, states, responsive behaviour and its accessibility contract.
+        </p>
+        <div className="flex flex-col gap-2">
+          {COMPONENT_CONTRACTS.map((c) => (
+            <details key={c.name} className="rounded-[var(--tvy-radius-md)] border border-line-subtle bg-panel px-3 py-2">
+              <summary className="cursor-pointer text-[13px] font-medium text-ink">
+                {c.name} <span className="tvy-micro text-ink-3">{c.category}</span>
+              </summary>
+              <dl className="mt-2 grid grid-cols-1 gap-1.5 text-[12px] md:grid-cols-[160px_1fr]">
+                <dt className="tvy-label text-ink-3">Props</dt><dd className="tvy-mono-s break-words text-ink-2">{c.props}</dd>
+                <dt className="tvy-label text-ink-3">Variants</dt><dd className="text-ink-2">{c.variants.join(" · ")}</dd>
+                <dt className="tvy-label text-ink-3">States</dt><dd className="text-ink-2">{c.states.join(" · ")}</dd>
+                <dt className="tvy-label text-ink-3">Responsive</dt><dd className="text-ink-2">{c.responsive}</dd>
+                <dt className="tvy-label text-ink-3">Accessibility</dt><dd className="text-ink-2">{c.accessibility}</dd>
+              </dl>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <ConnectionWizard
+        connectors={WIZARD_CONNECTORS}
+        open={wizardOpen}
+        onOpenChange={setWizardOpen}
+        onComplete={(id, auth) => push({ title: "Connection requested (demo)", body: `${id} · ${auth}`, tone: "success" })}
+      />
     </ViewFrame>
   );
 }
 
 /* ================================= PATTERNS ================================= */
 
+const MOBILE_APPROVAL_REQUEST: ApprovalRequest = {
+  id: "ACT-5507",
+  action: "Create external work order — drainage repair",
+  requestedBy: "ATLAS",
+  glyph: "atlas",
+  risk: "high",
+  policy: "policy.work_order.external.v3",
+  evidenceRefs: ["EVD-881", "EVD-882", "ASM-3301"],
+  reversible: false,
+  summary: "Creates an authorized work order in the connected maintenance system (demo connector). Execution is idempotent and receipt-tracked.",
+  requestedAt: "12:15",
+};
+
+const MOBILE_CONNECTORS = [
+  { id: "gis", name: "Municipal GIS (demo)", state: "connected" as const, latency: "84ms" },
+  { id: "cmms", name: "City Works CMMS (demo)", state: "degraded" as const, latency: "412ms", lastError: "TIMEOUT — retry scheduled, outbox retained" },
+  { id: "docs", name: "Document Exchange (demo)", state: "auth_expired" as const, lastError: "AUTH_EXPIRED — credential rotation required" },
+];
+
+function NetworkFailDemo({ fail }: { fail: boolean }) {
+  if (fail) throw new TypeError("Failed to fetch");
+  return <p className="tvy-body-s text-ink-2">Request completed normally — the boundary is idle.</p>;
+}
+
 export function PatternsView() {
   const [showDelayed, setShowDelayed] = useState(true);
+  const [slowActive, setSlowActive] = useState(false);
+  const [slowNote, setSlowNote] = useState<string | null>(null);
+  const [timeoutActive, setTimeoutActive] = useState(false);
+  const [timeoutAttempt, setTimeoutAttempt] = useState(0);
+  const [timeoutNote, setTimeoutNote] = useState<string | null>(null);
+  const [boundaryFail, setBoundaryFail] = useState(false);
+  const [caseSheetOpen, setCaseSheetOpen] = useState(false);
+  const [approvalSheetOpen, setApprovalSheetOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [mobileNote, setMobileNote] = useState<string | null>(null);
   const codes = Object.keys(ERRORS) as TavyraErrorCode[];
   return (
     <ViewFrame>
@@ -288,6 +508,97 @@ export function PatternsView() {
           </TvCard>
         </div>
       </section>
+      <section className="flex flex-col gap-4">
+        <h3 className="tvy-h3">Loading lifecycle — delayed · timeout · cancellation</h3>
+        <TvCard elevation="low" className="flex flex-col gap-4">
+          <div className="flex flex-wrap gap-2">
+            <TvButton variant="secondary" size="sm" onClick={() => { setSlowNote(null); setSlowActive(true); setTimeout(() => { setSlowActive(false); setSlowNote("Operation completed."); }, 1200); }}>Start slow operation</TvButton>
+            <TvButton variant="secondary" size="sm" onClick={() => { setTimeoutNote(null); setTimeoutActive(true); setTimeoutAttempt((a) => a + 1); }}>Timeout operation</TvButton>
+          </div>
+          <LoadingContainer
+            active={slowActive}
+            label="Slow operation"
+            hint="Delayed loader — appears only after 180ms to avoid flicker."
+            timeoutMs={10000}
+            onCancel={() => { setSlowActive(false); setSlowNote("Operation cancelled."); }}
+          >
+            <p role="status" className="tvy-body-s text-ink-2">{slowNote ?? "Operation ready."}</p>
+          </LoadingContainer>
+          <LoadingContainer
+            key={`timeout-${timeoutAttempt}`}
+            active={timeoutActive}
+            label="Timeout operation"
+            hint="Times out after 600ms and escalates to a branded error."
+            delay={60}
+            timeoutMs={600}
+            onTimeout={() => setTimeoutNote("Timed out waiting for the external provider.")}
+            onRetry={() => setTimeoutAttempt((a) => a + 1)}
+            onCancel={() => { setTimeoutActive(false); setTimeoutNote("Timeout operation cancelled."); }}
+          >
+            <p role="status" className="tvy-body-s text-ink-2">Timeout operation ready.</p>
+          </LoadingContainer>
+          {timeoutNote && <p role="status" className="tvy-body-s text-ink-3">{timeoutNote}</p>}
+        </TvCard>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h3 className="tvy-h3">Network request boundary</h3>
+        <TvCard elevation="low" className="flex flex-col gap-3">
+          <TvButton variant="secondary" size="sm" onClick={() => setBoundaryFail(true)}>Simulate network failure</TvButton>
+          <NetworkBoundary onRetry={() => setBoundaryFail(false)}>
+            <NetworkFailDemo fail={boundaryFail} />
+          </NetworkBoundary>
+        </TvCard>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h3 className="tvy-h3">Dedicated mobile experiences</h3>
+        <p className="tvy-body-s max-w-[76ch] text-ink-2">
+          Mobile compositions are dedicated surfaces — not shrunk desktop screens. They use full-width sheets,
+          safe-area padding and 44px touch targets.
+        </p>
+        <div className="mx-auto flex w-full max-w-[390px] flex-col gap-3 rounded-[var(--tvy-radius-2xl)] border border-line-subtle bg-[var(--tvy-color-surface-workspace)] p-3">
+          <div className="flex flex-wrap gap-2">
+            <TvButton variant="secondary" size="sm" onClick={() => setCaseSheetOpen(true)}>Open case workspace</TvButton>
+            <TvButton variant="secondary" size="sm" onClick={() => setApprovalSheetOpen(true)}>Open approval</TvButton>
+            <TvButton variant="secondary" size="sm" onClick={() => setNotificationsOpen(true)}>Open notifications</TvButton>
+          </div>
+          {mobileNote && <p role="status" className="tvy-body-s text-ink-2">{mobileNote}</p>}
+          <MobileEvidenceCapture onCapture={(file) => setMobileNote(`Captured: ${file.name} (${file.size} bytes). Upload depends on the backend attachment pipeline.`)} />
+          <MobileConnectionMonitor connectors={MOBILE_CONNECTORS} onRetry={(id) => setMobileNote(`Retry requested for ${id} (demo — no network call).`)} />
+        </div>
+      </section>
+
+      <MobileCaseWorkspace open={caseSheetOpen} onOpenChange={setCaseSheetOpen} title="TAV-2026-0412">
+        <p className="tvy-mono-s text-ink-3">TAV-2026-0412</p>
+        <h3 className="tvy-h3 text-ink">Flooded access road after overnight storm</h3>
+        <p className="tvy-body-s text-ink-2">Flooding · Kampala · Nakawa Division</p>
+        <div className="flex flex-wrap gap-2">
+          <TvBadge tone="danger" dot>critical</TvBadge>
+          <TvBadge tone="pending">Awaiting approval</TvBadge>
+          <TvBadge tone="accent" icon="sec-shield">privacy protected</TvBadge>
+        </div>
+        <p className="tvy-body-s text-ink-3">Dedicated full-width mobile case workspace with safe-area padding and Escape-to-close.</p>
+      </MobileCaseWorkspace>
+
+      <MobileApprovalExperience
+        request={MOBILE_APPROVAL_REQUEST}
+        open={approvalSheetOpen}
+        onOpenChange={setApprovalSheetOpen}
+        onApprove={() => setMobileNote("Approval recorded in the mobile demo.")}
+        onReject={() => setMobileNote("Proposal rejected in the mobile demo.")}
+        onModify={() => setMobileNote("Modification requested in the mobile demo.")}
+      />
+
+      <MobileNotifications
+        open={notificationsOpen}
+        onOpenChange={setNotificationsOpen}
+        notifications={[
+          { id: "n1", title: "Evidence verified", body: "VERA verified EVD-881 against the report.", tone: "success", time: "12:07", read: true },
+          { id: "n2", title: "Approval required", body: "ATLAS prepared a consequential work-order proposal.", tone: "warning", time: "12:15" },
+          { id: "n3", title: "Integration degraded", body: "City Works CMMS (demo) is responding slowly.", tone: "danger", time: "12:20" },
+        ]}
+      />
     </ViewFrame>
   );
 }
@@ -372,7 +683,7 @@ export function AssetRegistryView() {
           <table className="w-full text-left text-[13px]" aria-label="Asset provenance register">
             <thead>
               <tr className="border-b border-line-subtle bg-[var(--tvy-color-surface-workspace)]">
-                {["Asset", "Required source", "This implementation", "Authoring method", "Licence / ownership", "Editable source"].map((h) => (
+                {["Asset", "Required source", "Status", "Author", "Authoring method", "Licence", "Ownership", "Editable source"].map((h) => (
                   <th key={h} scope="col" className="tvy-label whitespace-nowrap px-3 py-2.5 text-ink-3">{h}</th>
                 ))}
               </tr>
@@ -383,8 +694,10 @@ export function AssetRegistryView() {
                   <td className="px-3 py-2.5 font-medium text-ink">{a.asset}</td>
                   <td className="px-3 py-2.5 text-ink-2">{a.required}</td>
                   <td className="px-3 py-2.5"><TvBadge tone={a.status === "pass" ? "success" : "pending"} dot={a.status === "pass"}>{a.status}</TvBadge></td>
+                  <td className="px-3 py-2.5 text-ink-2">{a.author}</td>
                   <td className="px-3 py-2.5 text-ink-2">{a.method}</td>
                   <td className="px-3 py-2.5 text-ink-2">{a.licence}</td>
+                  <td className="px-3 py-2.5 text-ink-2">{a.ownership}</td>
                   <td className="px-3 py-2.5"><span className="tvy-mono-s text-ink-3">{a.source}</span></td>
                 </tr>
               ))}

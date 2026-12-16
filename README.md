@@ -7,10 +7,17 @@ and records every step on a verifiable hash chain — then a human operator
 proposes, approves, executes and verifies the response. Nothing is
 "resolved" on an agent's say-so.
 
-Status: **v1.0 functional prototype** (see "Honest status" below). Built for
+Status: **v1.1 functional prototype** (see "Honest status" below). Built for
 the **Create AI Agents Championship (Dubai)** under **Best Societal AI
 Agent** — assessment in [`docs/CHAMPIONSHIP_AUDIT.md`](docs/CHAMPIONSHIP_AUDIT.md).
 Live: **https://tavyra.aiazimara.com**
+
+- **Demo video (52s):** [`submission/TAVYRA_Pitch_Demo.mp4`](submission/TAVYRA_Pitch_Demo.mp4)
+  (WebM: [`submission/TAVYRA_Pitch_Demo.webm`](submission/TAVYRA_Pitch_Demo.webm))
+- **Pitch deck:** [`submission/TAVYRA_Pitch_Deck.pptx`](submission/TAVYRA_Pitch_Deck.pptx)
+- **Judge pack:** [`submission/JUDGE_READY_PACK.md`](submission/JUDGE_READY_PACK.md)
+  · **Deployment:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
+  · **Production config:** [`docs/PRODUCTION_CONFIG.md`](docs/PRODUCTION_CONFIG.md)
 
 ## How it works
 
@@ -38,24 +45,37 @@ an SSRF-hardened HTTP client.
 
 ## Quickstart
 
-Requires Bun or Node 20+ and (for dependencies) network access.
+Requires Bun or Node 20+, Docker (or a local Postgres 17), and network access
+for dependencies.
 
 ```bash
 bun install
 cp .env.example .env        # then fill in the values below
-bun run db:push             # create the local SQLite schema (db/custom.db)
+bunx prisma generate
+bunx prisma migrate deploy  # or `bun run db:push` for a disposable local DB
 bun run dev:test            # http://localhost:3317
 ```
 
-Required environment (see `.env.example` for the full list):
+On Windows, `scripts/pg-dev.ps1 init` / `start` creates the local Postgres 17
+cluster on `127.0.0.1:5433`. Production runs Postgres with RLS:
+
+```bash
+pwsh scripts/pg-dev.ps1 start                       # local dev cluster
+node scripts/bootstrap-app-role.mjs                 # creates tavyra_app + grants
+```
+
+Required environment (see `.env.example` and `docs/PRODUCTION_CONFIG.md`):
 
 | Variable | Notes |
 |---|---|
-| `DATABASE_URL` | SQLite file URL, e.g. `file:./db/custom.db` |
-| `SESSION_SECRET` | ≥32 random chars; **required** in production (app refuses to boot without it) |
+| `DATABASE_URL` | Postgres connection string; production runtime uses `tavyra_app` (RLS-enforced), migrations use `tavyra_admin` |
+| `SESSION_SECRET` | ≥32 random chars; **required** in production |
 | `NEXT_PUBLIC_SITE_URL` | Canonical **HTTPS** origin; required in production builds |
-| `RESEND_API_KEY` / `RESEND_FROM` | Email verification + recovery mail |
-| `DEMO_OPERATOR_SECRET` | In production, institutional demo identities need this ≥32-char code; read-only touring stays open |
+| `DEMO_OPERATOR_SECRET` | ≥32-char code required for institutional demo logins in production; read-only tour stays open |
+| `RESEND_API_KEY` / `RESEND_FROM` | Email verification + recovery mail; without it free signup returns 503 |
+| `TAVYRA_RATE_LIMIT_STORE` | `db` in production (shared Postgres buckets); `memory` for single-instance dev |
+| `TAVYRA_GEOCODE_ENABLED` | `true` enables Nominatim geocoding and live geocoded relay nodes |
+| `WORKORDER_DISPATCH_URL` / `_SECRET` | Optional signed webhook for real work-order dispatch; blank = labelled simulation |
 
 > ⚠️ `.env` and `db/*.db` are git-ignored and must never be committed. They
 > were untracked in the Dec 2026 hardening pass — if this repo's history was
@@ -65,11 +85,13 @@ Required environment (see `.env.example` for the full list):
 ## Verify
 
 ```bash
-bun run typecheck   # tsc --noEmit
-bun run lint        # eslint
-bun run test        # vitest — 178 tests (unit + integration + benchmark)
-bun run test:e2e    # playwright — full lifecycle: signup -> intake -> ops -> verify
-bun run build       # production build (standalone output)
+bun run build:tokens # token build + 84-pair WCAG 2.2 AA contrast audit
+bun run typecheck    # tsc --noEmit
+bun run lint         # eslint
+bun run test         # vitest — 296 tests (unit + integration + benchmark)
+bun run test:e2e     # playwright — 70 tests (lifecycle, quality, visual baselines)
+bun run build        # production build (standalone output)
+node scripts/prod-smoke.mjs https://tavyra.aiazimara.com
 ```
 
 The labelled validation corpus for the intake agent lives in
@@ -86,10 +108,12 @@ on synthetic cases — internal validation, not field-impact data).
 | `src/lib/server-auth.ts` | HMAC-signed sessions (HttpOnly, SameSite, Secure in prod) |
 | `src/lib/integrations/` | Integration Fabric: connectors, governed execution, vault, webhooks, MCP/A2A registries |
 | `src/lib/chain/` | Proof Relay: Merkle batches, Ethereum/Solana publishers (gated) |
-| `src/portal/` + `src/ds/` | Single-route portal UI on the original TAVYRA design system |
+| `packages/tavyra-design-system/` + `src/portal/` | Canonical design system package (tokens, assets, 3D, motion, components, patterns) + the App Router portal UI |
 | `prisma/schema.prisma` | Members, cases/events, integration fabric, chain tables |
 | `blockchain/` | Solidity registry + Solana program + cross-language proof engine |
-| `docs/` | Design system, accessibility, integrations, edge cases, championship audit |
+| `docs/` | Design system, accessibility, integrations, edge cases, championship audit, deployment, production config |
+| `deploy/hetzner/` | Production Docker Compose stack + env template + Traefik labels |
+| `submission/` | Pitch deck, 52s demo video, summary report, eligibility checklist, judge pack |
 
 ## Honest status
 
@@ -110,10 +134,29 @@ Deliberately stated plainly (full detail in `blockchain/MAINNET_RELEASE_REPORT.m
   built and tested locally (incl. anvil end-to-end), publishing is gated off
   (`CHAIN_ANCHOR_ENABLED=false`), and no mainnet component is complete.
   The off-chain hash chain is the live provenance mechanism.
-- **Prototype limits:** SQLite single-node store, in-memory rate limits
-  (single instance), keyword-based urgency (EN/FR/SW/AR lexicons; script
-  detection also covers Devanagari/Han/Cyrillic). Script CSP is nonce-based
-  per request (`src/proxy.ts`); inline styles still allow `unsafe-inline`
-  because Radix/design-system style attributes cannot carry nonces.
+- **Prototype limits:** single-node Postgres (`tavyra_app` + RLS; `db` rate
+  limits for multi-request consistency), keyword-based urgency (EN/FR/SW/AR
+  lexicons; script detection also covers Devanagari/Han/Cyrillic). Script CSP
+  is nonce-based per request (`src/proxy.ts`); inline styles still allow
+  `unsafe-inline` because Radix/design-system style attributes cannot carry
+  nonces. External email/dispatch/LLM/chain integrations need operator
+  credentials (see `docs/PRODUCTION_CONFIG.md`).
   Championship readiness (category fit, validation plan, submission pack):
   see `docs/CHAMPIONSHIP_AUDIT.md` and `submission/`.
+
+## Deployment
+
+Production runs on the Hetzner VPS behind Cloudflare at
+**https://tavyra.aiazimara.com** (Coolify Traefik + Let's Encrypt, Postgres 17
+with RLS, Docker Compose). Runbook: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+Required and optional environment values: [`docs/PRODUCTION_CONFIG.md`](docs/PRODUCTION_CONFIG.md).
+
+## Licence
+
+**Source-available commercial licence.** Copyright (c) 2026 TAVYRA (AI Azimara).
+All rights reserved, including the exclusive rights to sell, license,
+distribute and commercially exploit the software and assets. The public
+repository is available for transparency, evaluation and competition review;
+production, commercial, SaaS and redistribution use require a written
+commercial licence. See [`LICENSE`](LICENSE) and
+[`docs/IP_POSITION.md`](docs/IP_POSITION.md).

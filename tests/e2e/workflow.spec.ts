@@ -28,7 +28,11 @@ async function signOut(page: Page) {
 
 async function chooseIdentity(page: Page, name: RegExp, firstName: string) {
   await page.goto(`${BASE}${ROUTES.auth}`);
-  await page.getByRole("radio", { name }).click();
+  await page.waitForLoadState("networkidle");
+  await expect(async () => {
+    await page.getByRole("radio", { name }).click();
+    await expect(page.getByRole("button", { name: new RegExp(`Begin session as ${firstName}`) })).toBeVisible({ timeout: 1200 });
+  }).toPass({ timeout: 30_000 });
   await page.getByRole("button", { name: new RegExp(`Begin session as ${firstName}`) }).click();
   await page.waitForURL(`${BASE}${ROUTES.dashboard}`);
 }

@@ -1,5 +1,5 @@
 {
-  "$description": "TAVYRA Tier-2 semantic tokens. Roles describe MEANING, not components. Every theme (abyss.json / porcelain.json / obsidian.json) resolves every role listed here. Components must consume semantic roles only — never primitives.",
+  "$description": "TAVYRA Tier-2 semantic role catalogue. Roles describe MEANING, not components; this file documents the role vocabulary (no values). Every value token is defined per theme in themes/{abyss,porcelain,obsidian}.json, where every role listed here resolves. Components must consume semantic roles only — never primitives.",
   "color": {
     "brand": {
       "accent": "Primary interactive brand accent (Relay Teal family)",

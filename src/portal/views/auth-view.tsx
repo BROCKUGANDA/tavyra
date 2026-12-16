@@ -18,12 +18,12 @@ import { motion } from "framer-motion";
 import {
   DEMO_ACCOUNTS, listAccounts, ROLE_META, ROLE_PERMISSIONS, PERMISSION_LABELS, useSession, type TavyraAccount,
 } from "@/lib/rbac";
-import { TvBadge, TvButton, TvCard, TvField, TvInput, TvSegmented, cx } from "@/ds/primitives";
-import { EmblemMark, Wordmark } from "@/ds/navigation";
+import { TvBadge, TvButton, TvCard, TvField, TvInput, TvSegmented, cx } from "@tavyra/components/primitives";
+import { EmblemMark, Wordmark } from "@tavyra/components/navigation";
 import { RelayGlyph } from "@tavyra/glyphs";
 import { TavyraIcon } from "@tavyra/icons";
-import { useTavyraPrefs } from "@/ds/theme";
-import { useHaptics } from "@/ds/haptics";
+import { useTavyraPrefs } from "@tavyra/theme";
+import { useHaptics } from "@tavyra/haptics";
 
 const REVEAL = (motionOn: boolean) => ({
   initial: motionOn ? { opacity: 0, y: 10 } : { opacity: 1, y: 0 },

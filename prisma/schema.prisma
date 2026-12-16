@@ -71,6 +71,10 @@ model Case {
   title            String
   category         String
   location         String
+  // Structured geocode captured at intake when TAVYRA_GEOCODE_ENABLED=true
+  // (Nominatim result). Null until geocoded — never fabricated coordinates.
+  latitude         Float?
+  longitude        Float?
   channel          String
   description      String?
   privacyProtected Boolean        @default(true)

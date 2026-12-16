@@ -13,17 +13,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   TvBadge, TvButton, TvCard, TvField, TvInput, TvSelect, TvSwitch, TvTextarea, EmptyState, cx,
-} from "@/ds/primitives";
+} from "@tavyra/components/primitives";
 import { TavyraIcon } from "@tavyra/icons";
 import { RelayGlyph } from "@tavyra/glyphs";
-import { useToast } from "@/ds/overlays";
-import { useHaptics } from "@/ds/haptics";
-import { useTavyraPrefs } from "@/ds/theme";
+import { useToast } from "@tavyra/components/overlays";
+import { useHaptics } from "@tavyra/haptics";
+import { useTavyraPrefs } from "@tavyra/theme";
 import { DEMO_INTAKE_CATEGORIES, DEMO_INTAKE_CHANNELS } from "@/lib/demo-data";
 import { fileCase, listMemberCases, type RegistryCase } from "@/lib/cases-store";
 import { markStep } from "@/lib/tour-progress";
 import { useSession } from "@/lib/rbac";
-import { ViewFrame } from "./foundation-views";
+import { ViewFrame } from "@tavyra/layouts/ViewFrame";
 
 const SERA_STAGES = [
   { label: "Received", tool: "intake.receive" },

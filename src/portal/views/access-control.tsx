@@ -8,17 +8,17 @@
  * demonstration directory exactly as production would merge IdP principals.
  */
 import { useMemo, useState } from "react";
-import { DataGrid, type GridColumn } from "@/ds/data";
-import { TvBadge, TvButton, TvCard } from "@/ds/primitives";
+import { DataGrid, type GridColumn } from "@tavyra/components/data";
+import { TvBadge, TvButton, TvCard } from "@tavyra/components/primitives";
 import { TavyraIcon } from "@tavyra/icons";
 import { RelayGlyph } from "@tavyra/glyphs";
-import { useToast } from "@/ds/overlays";
-import { useHaptics } from "@/ds/haptics";
+import { useToast } from "@tavyra/components/overlays";
+import { useHaptics } from "@tavyra/haptics";
 import {
   listAccounts, ROLE_META, ROLE_ORDER, ROLE_PERMISSIONS, PERMISSION_LABELS, TIER_LABELS,
   type TavyraPermission, type TavyraRole,
 } from "@/lib/rbac";
-import { ViewFrame } from "./foundation-views";
+import { ViewFrame } from "@tavyra/layouts/ViewFrame";
 
 interface DirectoryRow {
   id: string;

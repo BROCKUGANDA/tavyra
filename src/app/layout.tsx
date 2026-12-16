@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { Sora, Inter, IBM_Plex_Mono } from "next/font/google";
+import { THEMES } from "@tavyra/generated/tokens";
 import { LegacyHashRedirect } from "@/portal/legacy-hash-redirect";
 import "./globals.css";
 
@@ -59,7 +60,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07151C",
+  themeColor: THEMES.abyss["color-surface-canvas"],
   width: "device-width",
   initialScale: 1,
 };

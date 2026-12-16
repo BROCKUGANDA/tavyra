@@ -4,9 +4,9 @@
  * Live registry data. Synthetic demo providers are always labelled.
  */
 import { useCallback, useEffect, useState } from "react";
-import { TvButton, TvBadge, TvCard, EmptyState as BaseEmptyState } from "@/ds/primitives";
-import { useToast as useBaseToast } from "@/ds/overlays";
-import { ViewFrame } from "./foundation-views";
+import { TvButton, TvBadge, TvCard, EmptyState as BaseEmptyState } from "@tavyra/components/primitives";
+import { useToast as useBaseToast } from "@tavyra/components/overlays";
+import { ViewFrame } from "@tavyra/layouts/ViewFrame";
 
 /** The fabric view speaks `description`; the design system speaks `body`. Adapt once, here. */
 function EmptyState({ title, description }: { title: string; description: string }) {

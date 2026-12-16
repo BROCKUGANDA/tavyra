@@ -1,10 +1,12 @@
 "use client";
-import { Relay3DView } from "@/portal/views/relay-view";
-import { useAppNavigate } from "@/portal/app-shell";
-import { useSession } from "@/lib/rbac";
+import dynamic from "next/dynamic";
+import { RouteSkeleton } from "@tavyra/patterns/loading";
+
+const Relay3DView = dynamic(
+  () => import("@/portal/views/relay-view").then((m) => ({ default: m.Relay3DView })),
+  { ssr: false, loading: () => <RouteSkeleton variant="dashboard" /> },
+);
 
 export default function Page() {
-  const navigate = useAppNavigate();
-  const { user } = useSession();
   return <Relay3DView />;
 }

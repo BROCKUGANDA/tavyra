@@ -291,6 +291,7 @@ export async function POST(request: Request) {
     // (offline, upstream) degrades silently to the deterministic pipeline —
     // intake never blocks on a third party.
     let geocodeDetail: string | null = null;
+    let geocode: { latitude: number; longitude: number } | null = null;
     if (process.env.TAVYRA_GEOCODE_ENABLED === "true" && agent.location && agent.location !== "Not specified") {
       try {
         const { NominatimGisConnector } = await import("@/lib/integrations/gis-nominatim");
@@ -302,9 +303,11 @@ export async function POST(request: Request) {
         if (first && Number.isFinite(first.latitude) && Number.isFinite(first.longitude)) {
           const jurisdiction = first.jurisdictionHint ? `; jurisdiction ${first.jurisdictionHint}` : "";
           geocodeDetail = `“${agent.location}” → ${first.latitude.toFixed(4)}, ${first.longitude.toFixed(4)} (${first.displayName.slice(0, 160)})${jurisdiction}`.slice(0, 400);
+          geocode = { latitude: first.latitude, longitude: first.longitude };
         }
       } catch {
         geocodeDetail = null;
+        geocode = null;
       }
     }
 
@@ -326,6 +329,8 @@ export async function POST(request: Request) {
           title: agent.title,
           category: agent.category,
           location: agent.location,
+          latitude: geocode?.latitude ?? null,
+          longitude: geocode?.longitude ?? null,
           channel: agent.channel,
           description: agent.description || null,
           privacyProtected: parsed.data.privacyProtected,

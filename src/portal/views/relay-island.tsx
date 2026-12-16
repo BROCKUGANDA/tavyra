@@ -8,9 +8,10 @@
  * for essential operations.
  */
 import { useState } from "react";
-import { TvBadge, TvButton } from "@/ds/primitives";
-import { useTavyraPrefs } from "@/ds/theme";
-import { LivingRelay3D, RelayStaticFallback, useRelayQuality, type RelayNode } from "@/ds/relay3d";
+import { TvBadge, TvButton } from "@tavyra/components/primitives";
+import { useTavyraPrefs } from "@tavyra/theme";
+import { LivingRelay3D, RelayStaticFallback, useRelayQuality } from "@tavyra/3d/relay3d";
+import type { RelayNode } from "@tavyra/3d/contracts";
 import { DEMO_RELAY_NODES, DEMO_RELAY_LINKS, DEMO_DATA_LABEL, DEMO_DATA_NOTE } from "@/lib/demo-data";
 
 export function LandingRelay({ onOpenEngine }: { onOpenEngine: () => void }) {

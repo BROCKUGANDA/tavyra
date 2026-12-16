@@ -11,7 +11,9 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 COPY . .
 ARG NEXT_PUBLIC_SITE_URL=http://localhost:3000
+ARG NEXT_PUBLIC_DEMO_OPERATOR_ENABLED=false
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
+ENV NEXT_PUBLIC_DEMO_OPERATOR_ENABLED=$NEXT_PUBLIC_DEMO_OPERATOR_ENABLED
 RUN bunx prisma generate && bun run build
 
 FROM oven/bun:1-slim AS runtime

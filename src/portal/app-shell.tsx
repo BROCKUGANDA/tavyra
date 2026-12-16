@@ -19,15 +19,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  CommandSidebar, CommandPalette, Topbar, useCommandPalette, EmblemMark, Wordmark,
+  CommandNavigation, CommandPalette, Topbar, useCommandPalette, EmblemMark, Wordmark,
   type NavSection, type CommandDef,
-} from "@/ds/navigation";
-import { TvBadge, TvButton, TvIconButton, TvSwitch, cx } from "@/ds/primitives";
-import { TvPopover, TvDrawer, useToast } from "@/ds/overlays";
-import { useTavyraPrefs, THEME_LABELS } from "@/ds/theme";
-import { RouteSkeleton } from "@/ds/loading";
-import { ErrorState } from "@/ds/errors";
-import { LockedSurface, DemoCountdown } from "@/ds/gating";
+} from "@tavyra/components/navigation";
+import { TvBadge, TvButton, TvIconButton, TvSwitch, cx } from "@tavyra/components/primitives";
+import { TvPopover, useToast } from "@tavyra/components/overlays";
+import { Sidebar } from "@tavyra/layouts/Sidebar";
+import { MobileNavigation } from "@tavyra/layouts/MobileNavigation";
+import { SkipLink } from "@tavyra/accessibility/SkipLink";
+import { LiveRegion } from "@tavyra/accessibility/LiveRegion";
+import { useTavyraPrefs, THEME_LABELS } from "@tavyra/theme";
+import { RouteSkeleton } from "@tavyra/patterns/loading";
+import { ErrorState } from "@tavyra/patterns/errors";
+import { LockedSurface, DemoCountdown } from "@tavyra/patterns/gating";
 import { TavyraIcon } from "@tavyra/icons";
 import { RelayGlyph } from "@tavyra/glyphs";
 import { markStep } from "@/lib/tour-progress";
@@ -105,8 +109,10 @@ function buildNavSections(role: keyof typeof ROLE_META, can: (p: TavyraPermissio
         { id: "admin/icons", label: "Icons", icon: "nav-crosshair" },
         { id: "admin/glyphs", label: "Glyphs", icon: "nav-pin" },
         { id: "admin/motion", label: "Motion", icon: "a11y-motion" },
+        { id: "admin/3d", label: "3D · Living Relay", icon: "geo-globe" },
         { id: "admin/components", label: "Components", icon: "ops-task-checks" },
         { id: "admin/patterns", label: "Patterns", icon: "note-alert" },
+        { id: "admin/accessibility", label: "Accessibility", icon: "a11y-focus" },
         { id: "admin/assets", label: "Asset registry", icon: "evidence-seal" },
       ],
     });
@@ -336,8 +342,8 @@ export function AppShell({ children, routeId }: { children: ReactNode; routeId: 
   if (isAuthSurface || gate.kind === "auth") {
     return (
       <div className="flex h-dvh overflow-hidden bg-canvas">
-        <a href="#tvy-main" className="tvy-skip-link">Skip to main content</a>
-        <p className="sr-only" aria-live="polite">{routeAnnouncement}</p>
+        <SkipLink />
+        <LiveRegion message={routeAnnouncement} />
         <main id="tvy-main" className="tvy-scrollbox relative flex-1" tabIndex={-1} aria-label={activeId === "signup" ? "Create a TAVYRA account" : "Sign in to TAVYRA"}>
           <div className="mx-auto flex w-full max-w-[1240px] flex-col">
             <PublicTopBar onHome={() => navigate("landing")} user={user} onNavigate={navigate} />
@@ -352,8 +358,8 @@ export function AppShell({ children, routeId }: { children: ReactNode; routeId: 
   if (activeId === "landing") {
     return (
       <div className="flex h-dvh overflow-hidden bg-canvas">
-        <a href="#tvy-main" className="tvy-skip-link">Skip to main content</a>
-        <p className="sr-only" aria-live="polite">{routeAnnouncement}</p>
+        <SkipLink />
+        <LiveRegion message={routeAnnouncement} />
         <main id="tvy-main" className="tvy-scrollbox relative flex-1" tabIndex={-1} aria-label="TAVYRA platform">
           {children}
         </main>
@@ -365,8 +371,8 @@ export function AppShell({ children, routeId }: { children: ReactNode; routeId: 
   if (view?.public && !user) {
     return (
       <div className="flex h-dvh overflow-hidden bg-canvas">
-        <a href="#tvy-main" className="tvy-skip-link">Skip to main content</a>
-        <p className="sr-only" aria-live="polite">{routeAnnouncement}</p>
+        <SkipLink />
+        <LiveRegion message={routeAnnouncement} />
         <main id="tvy-main" className="tvy-scrollbox relative flex-1" tabIndex={-1} aria-label={view.label}>
           <div className="mx-auto flex w-full max-w-[1240px] flex-col">
             <PublicTopBar onHome={() => navigate("landing")} user={user} onNavigate={navigate} />
@@ -385,12 +391,12 @@ export function AppShell({ children, routeId }: { children: ReactNode; routeId: 
 
   return (
     <div className="flex h-dvh overflow-hidden bg-canvas">
-      <a href="#tvy-main" className="tvy-skip-link">Skip to main content</a>
-      <p className="sr-only" aria-live="polite">{routeAnnouncement}</p>
+      <SkipLink />
+      <LiveRegion message={routeAnnouncement} />
 
       {user && (
-        <aside className="hidden h-full md:block">
-          <CommandSidebar
+        <Sidebar>
+          <CommandNavigation
             sections={navSections}
             active={activeId}
             onNavigate={navigate}
@@ -408,7 +414,7 @@ export function AppShell({ children, routeId }: { children: ReactNode; routeId: 
               </div>
             }
           />
-        </aside>
+        </Sidebar>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -459,7 +465,7 @@ export function AppShell({ children, routeId }: { children: ReactNode; routeId: 
         </main>
       </div>
 
-      {user && <MobileNav sections={navSections} active={activeId} onNavigate={navigate} />}
+      {user && <MobileNavigation sections={navSections} active={activeId} onNavigate={navigate} />}
 
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} commands={commands} />
     </div>
@@ -507,32 +513,6 @@ function AppFooter() {
         <p className="tvy-mono-s text-[11px] text-ink-3">Tokens: DTCG source → generated CSS/TS · Contrast audit: WCAG 2.2 AA pass</p>
       </div>
     </footer>
-  );
-}
-
-function MobileNav({ sections, active, onNavigate }: { sections: NavSection[]; active: string; onNavigate: (id: string) => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-[60] md:hidden">
-        <TvIconButton
-          icon="nav-grid"
-          label="Open navigation"
-          size={48}
-          className="tvy-shadow-floating border border-line bg-elevated text-ink"
-          onClick={() => setOpen(true)}
-        />
-      </div>
-      <TvDrawer open={open} onOpenChange={setOpen} title="Navigation">
-        <CommandSidebar
-          sections={sections}
-          active={active}
-          onNavigate={(id) => { onNavigate(id); setOpen(false); }}
-          collapsed={false}
-          onToggle={() => setOpen(false)}
-        />
-      </TvDrawer>
-    </>
   );
 }
 

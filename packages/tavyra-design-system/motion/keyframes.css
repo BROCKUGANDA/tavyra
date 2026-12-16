@@ -1,0 +1,52 @@
+/* ============================================================
+   TAVYRA — authored motion keyframes + glyph animation + reduced-motion safety
+   Generated token durations: packages/tavyra-design-system/generated/tokens.css
+   ============================================================ */
+@keyframes tvy-core-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.14); opacity: 1; }
+}
+@keyframes tvy-core-pulse-lg {
+  0%, 100% { transform: scale(1); opacity: 0.35; }
+  50% { transform: scale(1.3); opacity: 0.1; }
+}
+@keyframes tvy-orbit-spin { to { transform: rotate(360deg); } }
+@keyframes tvy-shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+@keyframes tvy-scanline { 0% { transform: translateY(-110%); } 100% { transform: translateY(410%); } }
+@keyframes tvy-dash-flow { to { stroke-dashoffset: -24; } }
+@keyframes tvy-fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes tvy-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tvy-blip {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* ---------------------------- Relay Glyph animation ----------------------- */
+@keyframes tvy-glyph-orbit { to { transform: rotate(360deg); } }
+@keyframes tvy-glyph-pulse {
+  0%, 100% { opacity: 0.58; }
+  50% { opacity: 1; }
+}
+.tvy-glyph-animated [data-anim="orbit"] {
+  animation: tvy-glyph-orbit var(--glyph-period, 3.2s) linear infinite;
+  transform-origin: 24px 24px;
+  transform-box: view-box;
+}
+.tvy-glyph-animated [data-anim="pulse"] {
+  animation: tvy-glyph-pulse calc(var(--glyph-period, 3.2s) * 0.6) var(--tvy-motion-easing-standard) infinite;
+}
+
+/* ------------------------- Motion preference safety ------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+[data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

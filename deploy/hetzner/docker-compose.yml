@@ -1,0 +1,99 @@
+name: tavyra
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tavyra_admin
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set POSTGRES_ADMIN_PASSWORD}
+      POSTGRES_DB: tavyra
+    volumes:
+      - tavyra-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tavyra_admin -d tavyra"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal
+
+  # One-shot tools profile: applies Prisma migrations, RLS policies and the
+  # runtime role. Run with:
+  #   docker compose -f deploy/hetzner/docker-compose.yml --env-file .env run --rm migrate
+  migrate:
+    profiles: ["tools"]
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      target: build
+    command:
+      - sh
+      - -c
+      - >-
+        bunx prisma migrate deploy &&
+        bunx prisma db execute --file prisma/postgres/tenant-rls.sql --schema prisma/schema.prisma &&
+        bun scripts/bootstrap-app-role.mjs
+    environment:
+      DATABASE_URL: postgresql://tavyra_admin:${POSTGRES_ADMIN_PASSWORD}@db:5432/tavyra?schema=public
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+
+  app:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?set NEXT_PUBLIC_SITE_URL}
+        NEXT_PUBLIC_DEMO_OPERATOR_ENABLED: ${NEXT_PUBLIC_DEMO_OPERATOR_ENABLED:-false}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://tavyra_app:${APP_DB_PASSWORD:?set APP_DB_PASSWORD}@db:5432/tavyra?schema=public&connection_limit=10
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+      NEXT_PUBLIC_DEMO_OPERATOR_ENABLED: ${NEXT_PUBLIC_DEMO_OPERATOR_ENABLED:-false}
+      DEMO_OPERATOR_SECRET: ${DEMO_OPERATOR_SECRET:-}
+      TAVYRA_RATE_LIMIT_STORE: ${TAVYRA_RATE_LIMIT_STORE:-db}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM: ${RESEND_FROM:-}
+      TAVYRA_GEOCODE_ENABLED: ${TAVYRA_GEOCODE_ENABLED:-false}
+      WORKORDER_DISPATCH_URL: ${WORKORDER_DISPATCH_URL:-}
+      WORKORDER_DISPATCH_SECRET: ${WORKORDER_DISPATCH_SECRET:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      LLM_OPENAI_API_KEY: ${LLM_OPENAI_API_KEY:-}
+      LLM_OPENAI_BASE_URL: ${LLM_OPENAI_BASE_URL:-https://api.openai.com/v1}
+      LLM_OPENAI_MODEL: ${LLM_OPENAI_MODEL:-}
+      LLM_ANTHROPIC_API_KEY: ${LLM_ANTHROPIC_API_KEY:-}
+      LLM_ANTHROPIC_MODEL: ${LLM_ANTHROPIC_MODEL:-}
+      TAVYRA_CHAIN_MODE: ${TAVYRA_CHAIN_MODE:-development}
+      CHAIN_ANCHOR_ENABLED: ${CHAIN_ANCHOR_ENABLED:-false}
+      ETH_RPC_HTTP_URL: ${ETH_RPC_HTTP_URL:-}
+      SOL_RPC_HTTP_URL: ${SOL_RPC_HTTP_URL:-}
+    networks:
+      - internal
+      - coolify
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.tavyra.rule=Host(`tavyra.aiazimara.com`)
+      - traefik.http.routers.tavyra.entrypoints=https
+      - traefik.http.routers.tavyra.tls=true
+      - traefik.http.routers.tavyra.tls.certresolver=letsencrypt
+      - traefik.http.routers.tavyra.service=tavyra
+      - traefik.http.services.tavyra.loadbalancer.server.port=3000
+
+volumes:
+  tavyra-db:
+
+networks:
+  internal:
+  coolify:
+    external: true

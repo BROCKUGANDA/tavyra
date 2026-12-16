@@ -3,10 +3,10 @@ import type { TavyraPermission } from "./account-catalog";
 /**
  * TAVYRA route registry + App Router map (Phase 4).
  *
- * This is the single source of truth extracted from the hash shell in
- * `src/portal/portal.tsx`. Every legacy hash id maps to a real App Router
- * path; server layouts enforce `permission` (client guards are UX only);
- * `hrefFor` is the ONLY place path strings live.
+ * This is the single source of truth for navigation and access. Every
+ * legacy hash id maps to a real App Router path; server layouts enforce
+ * `permission` (client guards are UX only); `hrefFor` is the ONLY place
+ * path strings live.
  *
  * Legacy id → path families:
  *  - public:     landing `/`, auth `/auth`, signup `/signup`, accessibility `/accessibility`
@@ -62,8 +62,10 @@ export const ROUTES: RouteDef[] = [
   { id: "admin/icons", label: "DS · Icons", href: "/design-system/icons", crumbs: ["Administration", "Design system", "Icon library"], permission: "ds.author", admin: true },
   { id: "admin/glyphs", label: "DS · Glyphs", href: "/design-system/glyphs", crumbs: ["Administration", "Design system", "Relay glyphs"], permission: "ds.author", admin: true },
   { id: "admin/motion", label: "DS · Motion", href: "/design-system/motion", crumbs: ["Administration", "Design system", "Motion engine"], permission: "ds.author", admin: true },
+  { id: "admin/3d", label: "DS · 3D Living Relay", href: "/design-system/3d", crumbs: ["Administration", "Design system", "3D Living Relay"], permission: "ds.author", admin: true },
   { id: "admin/components", label: "DS · Components", href: "/design-system/components", crumbs: ["Administration", "Design system", "Components"], permission: "ds.author", admin: true },
   { id: "admin/patterns", label: "DS · Patterns", href: "/design-system/patterns", crumbs: ["Administration", "Design system", "Patterns"], permission: "ds.author", admin: true },
+  { id: "admin/accessibility", label: "DS · Accessibility", href: "/design-system/accessibility", crumbs: ["Administration", "Design system", "Accessibility"], permission: "ds.author", admin: true },
   { id: "admin/assets", label: "Asset registry", href: "/design-system/asset-registry", crumbs: ["Administration", "Governance", "Asset registry"], permission: "ds.author", admin: true },
 ];
 
@@ -90,6 +92,7 @@ export function routeByHref(pathname: string): RouteDef | undefined {
 export function remapLegacyId(id: string): string {
   if (id === "assets") return "admin/assets";
   if (id === "access") return "admin/access";
+  if (id === "3d") return "admin/3d";
   if (["overview", "foundations", "themes", "colors", "typography", "icons", "glyphs", "motion", "components", "patterns"].includes(id)) {
     return `admin/${id}`;
   }
