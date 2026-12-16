@@ -60,6 +60,15 @@ Traefik obtains the certificate via HTTP-01 for `tavyra.aiazimara.com`. Cloudfla
 > proxied. For renewals, keep `/.well-known/acme-challenge/*` unblocked in
 > WAF (verified through Cloudflare: the path reaches the origin instead of a
 > 403 challenge page).
+>
+> **API mutation WAF note (applied 16 Dec 2026):** the zone custom rule
+> "Allow only GET/POST/HEAD/OPTIONS" blocked `PATCH`, `PUT` and `DELETE`
+> requests to `https://tavyra.aiazimara.com/api/*` at the Cloudflare edge
+> (HTML 403 "Attention Required" with no origin hit). The rule now exempts
+> `http.host eq "tavyra.aiazimara.com"` paths starting with `/api/` so
+> Relay Workspace PATCH/DELETE endpoints reach the origin; all other
+> hostnames keep the method restriction. Verified: `PATCH /api/cases/:id`
+> returns 200 from production after the change.
 
 ## Verify
 

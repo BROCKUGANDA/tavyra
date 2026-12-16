@@ -14,6 +14,11 @@
 | Pitch deck | [`TAVYRA_Pitch_Deck.pptx`](TAVYRA_Pitch_Deck.pptx) |
 | Written submission | [`SUMMARY_REPORT.md`](SUMMARY_REPORT.md) |
 | Production ops | [`docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md) · [`docs/PRODUCTION_CONFIG.md`](../docs/PRODUCTION_CONFIG.md) |
+| Judge briefing | **https://tavyra.aiazimara.com/judge** (embedded 52s video + guided links) |
+| System status | **https://tavyra.aiazimara.com/status** |
+| Privacy & retention | **https://tavyra.aiazimara.com/privacy** |
+| 100-feature release | [`docs/FEATURES.md`](../docs/FEATURES.md) · Relay Workspace `/app/workflow` for staff roles |
+| API reference | [`docs/API_REFERENCE.md`](../docs/API_REFERENCE.md) · OpenAPI at `/api/openapi` |
 
 Production visit verified: landing SSR has no `<canvas>`, one-click tour
 reaches `/app/overview`, protected `/design-system` redirects anonymous users,
@@ -98,6 +103,8 @@ Do not invent baselines or extrapolate pilot results beyond the observed sample.
 
 - [ ] Confirm category, team size (maximum six), eligibility, and exact deadline/time zone in the participant platform.
 - [x] Rehearse the institutional demo account on the live URL — one-click tour and controlled `Amara Okonjo` admin login verified 16 Dec 2026; production demo operator flag is enabled and the code is in `/opt/tavyra/.env` (share privately).
+- [x] Off-host backups — Cloudflare R2 bucket `tavyra-backups`, nightly upload + 30-day pruning, restore verified with `pg_restore --list`.
+- [x] Relay Workspace release deployed — 100 features in `docs/FEATURES.md`, staff cockpit at `/app/workflow`, judge briefing at `/judge`.
 - [ ] Replace all bracketed or stale values in `submission/SUMMARY_REPORT.md` and this pack.
 - [ ] Reconcile every security, privacy, benchmark, and functionality claim with current code and dated evidence.
 - [ ] Complete field validation or state plainly that customer need and impact remain unvalidated.

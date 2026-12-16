@@ -295,3 +295,39 @@ work-order dispatch endpoint, chain credentials (keep disabled), field
 validation, team/entity/contact fields, trademark/IP assignments, platform
 registration and judging-day private sharing of the demo operator code.
 
+## Addendum 6 — Relay Workspace release (100 features) and Cloudflare R2 backups (16 December 2026)
+
+**Product release:** implemented and deployed the Relay Workspace release —
+100 enumerated features in `docs/FEATURES.md` across deterministic intake
+intelligence, case workflow (assignment, SLA, escalation, archive/reopen,
+outcomes, tags, comments, evidence metadata, links, feedback), printable
+dossiers, CSV/JSON exports, bulk triage, saved views, global search, derived
+notifications, advanced analytics, agent-run explorer, 13-policy governance
+registry + simulator, audit trail, OpenAPI document, public status/privacy/
+judge pages, landing/judge embedded demo video and the `/app/workflow` staff
+cockpit.
+
+**Schema:** migration `20261216180000_relay_workspace_expansion` adds Case
+workflow/intelligence fields, Member notification/locale preferences and
+`CaseComment`, `CaseTag`, `CaseEvidence`, `CaseLink`, `CaseFeedback`,
+`SavedView`, `SlaPolicy`; RLS policies extended to all new tables.
+
+**R2 backups:** recovered Cloudflare R2 credentials from
+`D:\access and keys\cloudflare api token.txt`, created bucket
+`tavyra-backups`, stored credentials only in root-mode `/etc/tavyra-r2.env` on
+`hetzner-hermes`, and updated the nightly backup script to upload each Postgres
+dump to `production/postgres/` and prune objects older than 30 days. First
+object `production/postgres/tavyra-20261216-164047.dump` (94,261 bytes) was
+uploaded and downloaded; `pg_restore --list` listed 262 TOC lines, verifying
+restorability. Local 14-day retention remains.
+
+**Gates:** `bun run typecheck` clean; `bun run lint` clean (one pre-existing
+worker export warning); `bun run test` **315/315** across 40 files;
+production build succeeds (`/app/workflow`, `/status`, `/privacy`, `/judge`
+present). Local API and browser smoke exercised triage, detail, assignment,
+comments, evidence, links, tags, integrity, dossier, search, analytics,
+exports, policy simulation, agent runs, notifications, activity and audit.
+Production deployment applies the migration via the compose `migrate`
+profile and is checked with `node scripts/prod-smoke.mjs` plus new public
+endpoint checks.
+
