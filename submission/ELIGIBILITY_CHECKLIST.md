@@ -35,8 +35,11 @@ have shown a December 2026 vs January 2027 registration-close discrepancy.
       secrets (`.env`, `db/custom.db`); rotate `SESSION_SECRET` /
       `RESEND_API_KEY` / `DEMO_OPERATOR_SECRET` — values from the old history
       are compromised by definition. Production `SESSION_SECRET` and
-      `DEMO_OPERATOR_SECRET` were regenerated on Hetzner; **Resend key still
-      needs dashboard rotation** before signup email can be enabled.
+      `DEMO_OPERATOR_SECRET` were regenerated on Hetzner. A dedicated Resend
+      key (`tavyra-production-2026-12-16`, sending access scoped to
+      `aiazimara.com`) was created via the Resend API on 16 Dec 2026 and
+      configured on the server; live signup returned 200 and sent email. The
+      old shared key was not revoked because other projects may use it.
 - [x] Pitch deck — `submission/TAVYRA_Pitch_Deck.pptx` (regenerate with
       `python scripts/build-pitch-deck.py`).
 - [x] Demo video — `submission/TAVYRA_Pitch_Demo.mp4` (52s lifecycle
@@ -77,13 +80,24 @@ have shown a December 2026 vs January 2027 registration-close discrepancy.
       canvas), `/api/health` 200 `status: ok` version 1.1.0 `database: ok`,
       unauth `/api/cases` → 401, `/api/relay/dataset` → 401; one-click tour
       reaches `/app/overview`; `/design-system` redirects anonymous users.
-- [ ] Demo accounts rehearsed in **production mode** — one-click tour verified
-      16 Dec 2026; institutional demo identities require `DEMO_OPERATOR_SECRET`
-      and `NEXT_PUBLIC_DEMO_OPERATOR_ENABLED=true` at build time.
-- [ ] Schedule recurring off-host Postgres backups (procedure in
-      `docs/DEPLOYMENT.md`; production DB is the Hetzner compose volume
-      `tavyra-db`, migrations + RLS initialized 16 Dec 2026; previous OVH
-      SQLite backup path retired).
+- [x] Demo accounts rehearsed in **production mode** — one-click tour verified
+      16 Dec 2026; `NEXT_PUBLIC_DEMO_OPERATOR_ENABLED=true` rebuilt and the
+      controlled `Amara Okonjo` admin login rehearsed in browser to
+      `/app/overview` using the production `DEMO_OPERATOR_SECRET` (stored only
+      in `/opt/tavyra/.env`, share privately with judges).
+- [x] Recurring Postgres backups installed — `/usr/local/bin/tavyra-backup.sh`
+      on Hetzner daily 02:25 UTC, 14-day local retention, first dump verified
+      with `pg_restore --list`. **Off-host copy still pending** storage
+      credentials (S3/R2/Storage Box; none found in memory/past chats).
+- [x] Uptime monitoring — `.github/workflows/uptime.yml` every 10 minutes from
+      GitHub Actions (`/api/health` ok + database ok, landing 200, anonymous
+      `/api/cases` 401); failure notifies the repo owner.
+- [x] Production feature config verified — geocoding enabled
+      (`Nairobi, Kenya` → `-1.2890, 36.8173`); LLM assist enabled via Gemini
+      OpenAI-compatible endpoint (`gemini-3-flash-preview`) and verified in a
+      production AgentRun (239 input / 109 output tokens, clarification
+      questions drafted). Work-order dispatch remains simulated (no endpoint
+      found); chain anchoring remains off.
 - [x] Pitch numbers proofread for labels: every figure tagged measured
       (field/synthetic), estimated, or proposed; test counts refreshed to
       296 unit / 70 E2E (16 Dec 2026) — deck/report still show some older

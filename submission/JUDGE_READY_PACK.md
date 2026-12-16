@@ -17,9 +17,12 @@
 
 Production visit verified: landing SSR has no `<canvas>`, one-click tour
 reaches `/app/overview`, protected `/design-system` redirects anonymous users,
-and unauthenticated `/api/cases` + `/api/relay/dataset` return 401. Free signup
-requires a rotated `RESEND_API_KEY` in the server `.env`; the tour works
-without it.
+and unauthenticated `/api/cases` + `/api/relay/dataset` return 401. Production
+email verification is configured with a dedicated Resend key for `aiazimara.com`
+(live signup returned 200 and sent the verification email); institutional demo
+operator login is enabled and was rehearsed in a browser with the controlled
+code (`AMARA OKONJO` → `/app/overview`). The controlled code is stored only in
+`/opt/tavyra/.env` and must be shared privately with judges, never published.
 
 ## 1. Entry summary
 
@@ -94,7 +97,7 @@ Do not invent baselines or extrapolate pilot results beyond the observed sample.
 ## 7. Submission readiness gates
 
 - [ ] Confirm category, team size (maximum six), eligibility, and exact deadline/time zone in the participant platform.
-- [ ] Rehearse the institutional demo account on the live URL (one-click tour and smoke are verified; production demo logins need `DEMO_OPERATOR_SECRET` and `NEXT_PUBLIC_DEMO_OPERATOR_ENABLED=true` at build time).
+- [x] Rehearse the institutional demo account on the live URL — one-click tour and controlled `Amara Okonjo` admin login verified 16 Dec 2026; production demo operator flag is enabled and the code is in `/opt/tavyra/.env` (share privately).
 - [ ] Replace all bracketed or stale values in `submission/SUMMARY_REPORT.md` and this pack.
 - [ ] Reconcile every security, privacy, benchmark, and functionality claim with current code and dated evidence.
 - [ ] Complete field validation or state plainly that customer need and impact remain unvalidated.

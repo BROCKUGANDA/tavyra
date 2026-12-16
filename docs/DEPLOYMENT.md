@@ -18,6 +18,7 @@ Canonical URL: **https://tavyra.aiazimara.com**
 - `deploy/hetzner/env.example` — production env template.
 - `scripts/bootstrap-app-role.mjs` — creates/updates `tavyra_app`, grants, tenant GUC default.
 - `scripts/prod-smoke.mjs` — post-deploy health/guard/SSR smoke checks.
+- `deploy/hetzner/backup-postgres.sh` — nightly `pg_dump -Fc` with 14-day local retention (installed as `/usr/local/bin/tavyra-backup.sh`).
 
 ## First deploy (on the VPS)
 
@@ -83,13 +84,35 @@ docker compose -f deploy/hetzner/docker-compose.yml --env-file .env up -d app
 
 ## Backups
 
-On the VPS (or via cron):
+Installed on `hetzner-hermes` as `/usr/local/bin/tavyra-backup.sh`, run daily at
+**02:25 UTC** by root cron. It dumps `tavyra-db-1` with `pg_dump -Fc` into
+`/var/backups/tavyra/`, verifies non-empty output, and keeps 14 days. First
+dump was verified with `pg_restore --list` (252 TOC entries).
 
 ```bash
-docker exec tavyra-db-1 pg_dump -U tavyra_admin -Fc tavyra > /var/backups/tavyra-$(date +%Y%m%d%H%M%S).dump
+# Manual run
+/usr/local/bin/tavyra-backup.sh
+# Verify the newest dump
+LATEST=$(ls -t /var/backups/tavyra/tavyra-*.dump | head -1)
+docker exec -i tavyra-db-1 pg_restore --list < "$LATEST" | head
 ```
 
-Keep at least 14 daily dumps off-host (e.g. Hetzner Storage Box / S3). The app's `bun run db:backup` uses `pg_dump` with `DATABASE_URL`; in containers run the equivalent `docker exec` command above.
+**Off-host copy is still pending** object-storage credentials (S3 / Cloudflare
+R2 / Hetzner Storage Box). Once provisioned, add a push step to the script, e.g.
+`aws s3 cp "$OUT" "s3://<bucket>/tavyra/"` with `AWS_*` credentials stored in
+root-only env, or `rclone copy`. Do not upload unencrypted dumps to the public
+repository.
+
+## Uptime monitoring
+
+`.github/workflows/uptime.yml` runs on GitHub Actions every 10 minutes and
+checks `/api/health` (`status: ok`, `database: ok`), `/` (200), and anonymous
+`/api/cases` (401). A failure marks the workflow failed and GitHub notifies
+the repository owner. Trigger a manual check with:
+
+```bash
+gh workflow run uptime.yml -R BROCKUGANDA/tavyra
+```
 
 ## Rollback
 

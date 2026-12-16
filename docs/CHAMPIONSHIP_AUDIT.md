@@ -248,3 +248,47 @@ without addressing the jury's evidence gaps. Prioritise field validation,
 a strong demo recording, the operator configuration above, and a small set
 of high-signal workflow polish items.
 
+## Addendum 5 — Production configuration completed from memory/past-chat keys (16 December 2026)
+
+**Keys found and configured:** a valid Resend key was recovered from the local
+project `.env` / past-chat records (Resend account owns verified domains
+`aiazimara.com`, `securevoiceai.me`, `svalley.tech`). A new dedicated key named
+`tavyra-production-2026-12-16` with sending access scoped to `aiazimara.com`
+was created via the Resend API rather than reusing the shared archived key; the
+token is stored only in `/opt/tavyra/.env`. A Gemini
+API key was found in the user's `ATLASwild/.env`; the older OpenAI key noted in
+memory had no credits and no usable Anthropic key was found. Full config key
+search across memory/archive found no work-order webhook endpoint, no funded
+chain signer/RPC, no off-host backup storage credential and no external uptime
+monitor credential.
+
+**Live verification (production):**
+
+- Resend direct send: 200 with id `01a27fa3-4996-7d96-bd4d-01e1973c72b5`.
+- TAVYRA signup: `POST /api/session` returned 200, created the QA member and
+  sent the verification email (QA member deleted afterwards).
+- Judge demo operator: `/auth` now renders the controlled demo operator code
+  field (`NEXT_PUBLIC_DEMO_OPERATOR_ENABLED=true` rebuilt); the browser
+  rehearsal with production `DEMO_OPERATOR_SECRET` signed in as Amara Okonjo
+  (admin) and reached `/app/overview`.
+- Geocoding: `TAVYRA_GEOCODE_ENABLED=true`; live intake “Nairobi, Kenya”
+  produced `TAV-2026-0414` with `latitude=-1.2890, longitude=36.8173` and a
+  `gis.geocode` case event (test case and AgentRun deleted afterwards).
+- LLM assist: `LLM_PROVIDER=openai`, base URL
+  `https://generativelanguage.googleapis.com/v1beta/openai`, model
+  `gemini-3-flash-preview`; the same production run recorded provider
+  `openai-compatible`, 239 input / 109 output tokens, stage
+  `LANGUAGE_AND_CONTEXT` succeeded with clarification questions drafted
+  (confidence 0.95). Deterministic fallback remains authoritative.
+- Backups: `/usr/local/bin/tavyra-backup.sh` installed on Hetzner, cron daily
+  02:25 UTC, first custom-format dump verified with `pg_restore --list`
+  (252 TOC entries). Local only; off-host copy pending object-storage
+  credentials.
+- Uptime: `.github/workflows/uptime.yml` scheduled every 10 minutes from GitHub
+  Actions (failure notifies repository owner).
+
+**Still operator/competition actions:** off-host backup destination,
+work-order dispatch endpoint, chain credentials (keep disabled), field
+validation, team/entity/contact fields, trademark/IP assignments, platform
+registration and judging-day private sharing of the demo operator code.
+

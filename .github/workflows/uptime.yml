@@ -1,0 +1,31 @@
+name: Uptime
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: TAVYRA health endpoint must report ok
+        run: |
+          set -euo pipefail
+          body="$(curl -fsS --max-time 20 https://tavyra.aiazimara.com/api/health)"
+          echo "$body"
+          echo "$body" | grep -q '"status":"ok"'
+          echo "$body" | grep -q '"database":"ok"'
+      - name: Public landing must respond
+        run: |
+          set -euo pipefail
+          code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 https://tavyra.aiazimara.com/)"
+          test "$code" = "200"
+      - name: Protected API must reject anonymous access
+        run: |
+          set -euo pipefail
+          code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 https://tavyra.aiazimara.com/api/cases)"
+          test "$code" = "401"
