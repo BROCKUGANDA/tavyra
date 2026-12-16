@@ -105,14 +105,20 @@ repository.
 
 ## Uptime monitoring
 
-`.github/workflows/uptime.yml` runs on GitHub Actions every 10 minutes and
-checks `/api/health` (`status: ok`, `database: ok`), `/` (200), and anonymous
-`/api/cases` (401). A failure marks the workflow failed and GitHub notifies
-the repository owner. Trigger a manual check with:
+Cloudflare Worker `tavyra-uptime` (`deploy/uptime-worker/`) runs on a
+`*/5 * * * *` Workers cron. It checks `/api/health` (`status: ok`,
+`database: ok`) and `/` (200), records state in KV `TAVYRA_UPTIME`, and sends
+Resend email alerts to `otemaach@gmail.com` (6-hour dedupe, plus a recovery
+email). Manual check:
 
 ```bash
-gh workflow run uptime.yml -R BROCKUGANDA/tavyra
+curl -sS https://tavyra-uptime.otemaach.workers.dev/check
 ```
+
+Deploy/source: `deploy/uptime-worker/wrangler.toml` + `index.js`; Resend key
+is stored as the Worker secret `RESEND_API_KEY`. GitHub Actions CI is
+currently locked by a GitHub account billing issue, so uptime does not depend
+on it.
 
 ## Rollback
 

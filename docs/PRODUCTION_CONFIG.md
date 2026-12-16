@@ -34,9 +34,14 @@ Configured on the server and verified live on 16 Dec 2026:
 - **Backups:** `/usr/local/bin/tavyra-backup.sh` installed on Hetzner and in
   root cron daily at 02:25 UTC; first custom-format dump verified with
   `pg_restore --list` (252 TOC entries, 93 KB); 14-day local retention.
-- **Uptime:** `.github/workflows/uptime.yml` runs every 10 minutes from GitHub
-  Actions (health `status: ok` + `database: ok`, landing 200, anonymous
-  `/api/cases` → 401); failure notifies the GitHub repository owner.
+- **Uptime:** Cloudflare Worker `tavyra-uptime`
+  (`https://tavyra-uptime.otemaach.workers.dev`) runs every 5 minutes via
+  Workers cron; checks `/api/health` (`status: ok`, `database: ok`) and landing
+  `200`; sends Resend email alerts to `otemaach@gmail.com` with 6-hour KV
+  dedupe and a recovery email. Manual JSON check: `/check`. Source is in
+  `deploy/uptime-worker/`. Note: GitHub Actions CI (`.github/workflows/ci.yml`)
+  is currently blocked by a GitHub account billing lock; fix billing to enable
+  CI runs.
 
 Still unfilled: off-host backup destination credentials (S3/R2/Storage Box —
 none found in memory/past chats; local backups exist but are on the same host),
@@ -77,7 +82,7 @@ optional container log-size limits.
 - [x] `/api/health` readiness probe + Docker `HEALTHCHECK`.
 - [x] Cron backup (`pg_dump -Fc`, 14-day local retention) — installed `/usr/local/bin/tavyra-backup.sh`, cron `25 2 * * *`, first dump verified with `pg_restore --list`.
 - [ ] Off-host copy of backups — needs S3/R2/Hetzner Storage Box credentials (none found in memory/past chats). Dumps currently stay on the Hetzner host.
-- [x] Uptime monitor — `.github/workflows/uptime.yml` every 10 minutes (GitHub Actions notifies repo owner on failure).
+- [x] Uptime monitor — Cloudflare Worker `tavyra-uptime` cron every 5 minutes, Resend email alert to `otemaach@gmail.com` (6h dedupe + recovery), `/check` verified live.
 - [x] Dedicated Resend key created and verified for `aiazimara.com`; old shared key remains available for other projects.
 - [ ] Log rotation / container log size limits (`docker compose` logging options).
 

@@ -1,0 +1,16 @@
+name = "tavyra-uptime"
+main = "index.js"
+compatibility_date = "2026-12-16"
+account_id = "e347bacdb10db4db992748ba5e7d91f7"
+workers_dev = true
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+ALERT_TO = "otemaach@gmail.com"
+ALERT_FROM = "TAVYRA Monitor <contact@aiazimara.com>"
+
+[[kv_namespaces]]
+binding = "TAVYRA_UPTIME"
+id = "52f2ba1eed9f42578bdb4c1b0de07c76"

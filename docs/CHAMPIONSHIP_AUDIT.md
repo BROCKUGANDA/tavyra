@@ -284,8 +284,11 @@ monitor credential.
   02:25 UTC, first custom-format dump verified with `pg_restore --list`
   (252 TOC entries). Local only; off-host copy pending object-storage
   credentials.
-- Uptime: `.github/workflows/uptime.yml` scheduled every 10 minutes from GitHub
-  Actions (failure notifies repository owner).
+- Uptime: Cloudflare Worker `tavyra-uptime` (`deploy/uptime-worker/`) on a
+  5-minute Workers cron, checks health + landing, KV state, Resend email
+  alerts to `otemaach@gmail.com` with 6-hour dedupe and recovery email;
+  `/check` verified live (`ok: true`, `database: ok`, `landingStatus: 200`).
+  GitHub Actions CI is currently blocked by a GitHub account billing lock.
 
 **Still operator/competition actions:** off-host backup destination,
 work-order dispatch endpoint, chain credentials (keep disabled), field

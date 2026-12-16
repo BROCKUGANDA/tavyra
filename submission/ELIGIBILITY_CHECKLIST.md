@@ -89,9 +89,12 @@ have shown a December 2026 vs January 2027 registration-close discrepancy.
       on Hetzner daily 02:25 UTC, 14-day local retention, first dump verified
       with `pg_restore --list`. **Off-host copy still pending** storage
       credentials (S3/R2/Storage Box; none found in memory/past chats).
-- [x] Uptime monitoring — `.github/workflows/uptime.yml` every 10 minutes from
-      GitHub Actions (`/api/health` ok + database ok, landing 200, anonymous
-      `/api/cases` 401); failure notifies the repo owner.
+- [x] Uptime monitoring — Cloudflare Worker `tavyra-uptime`
+      (`https://tavyra-uptime.otemaach.workers.dev`) every 5 minutes; checks
+      `/api/health` (`status: ok`, `database: ok`) and landing 200; Resend
+      email alerts to `otemaach@gmail.com` with 6-hour dedupe + recovery.
+      `/check` verified live. GitHub Actions CI is currently blocked by a
+      GitHub account billing lock (fix billing to resume CI).
 - [x] Production feature config verified — geocoding enabled
       (`Nairobi, Kenya` → `-1.2890, 36.8173`); LLM assist enabled via Gemini
       OpenAI-compatible endpoint (`gemini-3-flash-preview`) and verified in a
